@@ -22,7 +22,11 @@ public class UserService {
 		}
 	}
 	public User getUserById(int id) {
-		return userDao.getUserById(id);
+       if(id <= 0 ) {
+		   throw new IllegalArgumentException("User not found");
+	   }else{
+		   return userDao.getUserById(id);
+	   }
 	}
 	
 	//add user

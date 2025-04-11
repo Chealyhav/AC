@@ -22,7 +22,7 @@ public class UserController {
     public String listUsers(Model model) {
         List<User> users = userService.getAllUsers();
         model.addAttribute("users", users);
-        return "users/list";
+        return "index";
     }
 
     @GetMapping("/data")
@@ -64,6 +64,21 @@ public class UserController {
             return ResponseEntity.badRequest()
                     .body(new ResultMessage("Failed to create user: " + e.getMessage(), "400", "ERROR", null));
         }
+    }
+
+    //edit user
+    @GetMapping("/edit/{id}")
+    public String editUser(@PathVariable int id, Model model) {
+       try{
+              User user = userService.getUserById(id);
+              System.out.println("User ID: " + id);
+              model.addAttribute("user", user);
+              return "index";
+         } catch (Exception e) {
+              model.addAttribute("error", "Failed to retrieve user: " + e.getMessage());
+              return "error";
+       }
+
     }
 
     @PutMapping("/{id}")
