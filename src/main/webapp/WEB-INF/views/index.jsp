@@ -15,8 +15,7 @@
         <div class="toast-header text-bg-primary">
 
             <strong class="me-auto">User Management</strong>
-            <small>Just now</small>
-            <button type="button" class="btn-close" data-bs-dismiss="toast" aria-label="Close"></button>
+            <button type="button" class="btn-close btn-danger" data-bs-dismiss="toast" aria-label="Close"></button>
         </div>
         <div class="toast-body">
             <span class="fw-bold" id="messageText"></span>
@@ -57,36 +56,36 @@
                 <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
             </div>
             <div class="modal-body">
-                <h1>hello</h1>
-                <p>${user.id}</p>
                 <form id="userForm">
+                    <div class="row">
+                        <input type="hidden" id="userId">
+                        <div class="mb-3 col-12 col-md-6">
+                            <label for="name" class="form-label">Name</label>
+                            <input type="text" class="form-control" id="name" required>
+                            <span class="text-danger" id="nameError"></span>
+                        </div>
+                        <div class="mb-3 col-12 col-md-6">
+                            <label for="dob" class="form-label">Date of Birth</label>
+                            <input type="date" class="form-control" id="dob" required>
+                            <span class="text-danger" id="dobError"></span>
+                        </div>
+                        <div class="mb-3 col-12 col-md-6">
+                            <label for="age" class="form-label">Age</label>
+                            <input type="number" class="form-control" id="age" required>
+                            <span class="text-danger" id="ageError"></span>
+                        </div>
+                        <div class="mb-3 col-12 col-md-6">
+                            <label for="phone" class="form-label">Phone Number</label>
+                            <input type="tel" class="form-control" id="phone" required>
+                            <span class="text-danger" id="phoneError"></span>
+                        </div>
+                        <div class="mb-3 col-12 col-md-6">
+                            <label for="address" class="form-label">Address</label>
+                            <textarea class="form-control"  placeholder="" id="address" required></textarea>
+                            <span class="text-danger" id="addressError"></span>
+                        </div>
+                    </div>
 
-                    <input type="hidden" id="userId">
-                    <div class="mb-3">
-                        <label for="name" class="form-label">Name</label>
-                        <input type="text" class="form-control" id="name" required>
-                        <span class="text-danger" id="nameError"></span>
-                    </div>
-                    <div class="mb-3">
-                        <label for="dob" class="form-label">Date of Birth</label>
-                        <input type="date" class="form-control" id="dob" required>
-                        <span class="text-danger" id="dobError"></span>
-                    </div>
-                    <div class="mb-3">
-                        <label for="age" class="form-label">Age</label>
-                        <input type="number" class="form-control" id="age" required>
-                        <span class="text-danger" id="ageError"></span>
-                    </div>
-                    <div class="mb-3">
-                        <label for="phone" class="form-label">Phone Number</label>
-                        <input type="tel" class="form-control" id="phone" required>
-                        <span class="text-danger" id="phoneError"></span>
-                    </div>
-                    <div class="mb-3">
-                        <label for="address" class="form-label">Address</label>
-                        <input type="text" class="form-control" id="address" required>
-                        <span class="text-danger" id="addressError"></span>
-                    </div>
                 </form>
             </div>
             <div class="modal-footer">
@@ -176,8 +175,6 @@
                 method: 'GET',
                 success: function(re) {
                     const user = re.data;
-                    alert("data ge user by id", user.id);
-                    console.log(user);
                     $('#userId').val(user.id);
                     $('#name').val(user.name);
                     $('#dob').val(user.dob);
@@ -245,14 +242,12 @@
             }
 
             //address validation
-
             if (user.address.replace(/\s/g, '').length === 0) {
                 const message = $('#addressError');
                 message.text('Address cannot be empty!');
                 return;
             }
 
-            console.log("user  id",  user.id)
             const url =  user.id ? '/users/' + user.id : '/users';
             const method = user.id ? 'PUT' : 'POST';
 
@@ -264,12 +259,12 @@
                 success: function(result) {
                     $('#userModal').modal('hide');
 
-
                     $('#userId').val('');
                     //toast
                     const toast = new bootstrap.Toast($('#testToast'));
                     toast.show();
-                    $('#messageText').text(result.message || 'User saved successfully!');
+					
+                    $('#messageText').text(result.message ||  user.id ? 'User updated successfully!': "User saved successfully!");
                     loadUsers();
                     //read data table
                     $('#usersTableBody').empty();
