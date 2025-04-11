@@ -30,10 +30,10 @@ public class UserController {
     public ResponseEntity<ResultMessage> getAllUsers() {
         try {
             List<User> users = userService.getAllUsers();
-            return ResponseEntity.ok(new ResultMessage("Users retrieved successfully", "200", "SUCCESS"));
+            return ResponseEntity.ok(new ResultMessage("Users retrieved successfully", "200", "SUCCESS", users));
         } catch (Exception e) {
             return ResponseEntity.badRequest()
-                    .body(new ResultMessage("Failed to retrieve users: " + e.getMessage(), "400", "ERROR"));
+                    .body(new ResultMessage("Failed to retrieve users: " + e.getMessage(), "400", "ERROR" , null));
         }
     }
 
@@ -43,14 +43,14 @@ public class UserController {
         try {
             User user = userService.getUserById(id);
             if (user != null) {
-                return ResponseEntity.ok(new ResultMessage("User retrieved successfully", "200", "SUCCESS"));
+                return ResponseEntity.ok(new ResultMessage("User retrieved successfully", "200", "SUCCESS", user));
             } else {
                 return ResponseEntity.badRequest()
-                        .body(new ResultMessage("User not found", "404", "ERROR"));
+                        .body(new ResultMessage("User not found", "404", "ERROR", null));
             }
         } catch (Exception e) {
             return ResponseEntity.badRequest()
-                    .body(new ResultMessage("Failed to retrieve user: " + e.getMessage(), "400", "ERROR"));
+                    .body(new ResultMessage("Failed to retrieve user: " + e.getMessage(), "400", "ERROR", null));
         }
     }
 
@@ -59,10 +59,10 @@ public class UserController {
     public ResponseEntity<ResultMessage> createUser(@RequestBody User user) {
         try {
             userService.saveUser(user);
-            return ResponseEntity.ok(new ResultMessage("User created successfully", "201", "SUCCESS"));
+            return ResponseEntity.ok(new ResultMessage("User created successfully", "201", "SUCCESS", user));
         } catch (Exception e) {
             return ResponseEntity.badRequest()
-                    .body(new ResultMessage("Failed to create user: " + e.getMessage(), "400", "ERROR"));
+                    .body(new ResultMessage("Failed to create user: " + e.getMessage(), "400", "ERROR", null));
         }
     }
 
@@ -72,10 +72,10 @@ public class UserController {
         try {
             user.setId(id);
             userService.updateUser(user);
-            return ResponseEntity.ok(new ResultMessage("User updated successfully", "200", "SUCCESS"));
+            return ResponseEntity.ok(new ResultMessage("User updated successfully", "200", "SUCCESS", user));
         } catch (Exception e) {
             return ResponseEntity.badRequest()
-                    .body(new ResultMessage("Failed to update user: " + e.getMessage(), "400", "ERROR"));
+                    .body(new ResultMessage("Failed to update user: " + e.getMessage(), "400", "ERROR", null));
         }
     }
 
@@ -84,10 +84,10 @@ public class UserController {
     public ResponseEntity<ResultMessage> deleteUser(@PathVariable int id) {
         try {
             userService.deleteUser(id);
-            return ResponseEntity.ok(new ResultMessage("User deleted successfully", "200", "SUCCESS"));
+            return ResponseEntity.ok(new ResultMessage("User deleted successfully", "200", "SUCCESS", id));
         } catch (Exception e) {
             return ResponseEntity.badRequest()
-                    .body(new ResultMessage("Failed to delete user: " + e.getMessage(), "400", "ERROR"));
+                    .body(new ResultMessage("Failed to delete user: " + e.getMessage(), "400", "ERROR", null));
         }
     }
 } 

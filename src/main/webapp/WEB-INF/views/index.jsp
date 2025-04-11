@@ -14,7 +14,7 @@
 </head>
 <body>
 <div class="container mt-5">
-	
+    <a href="<c:url value='/users'/>">Home</a>
 	<div class="d-flex justify-bettween pa-4"><button id="add" class="btn btn-primary">
 		
     <a href="/add" id="">Add User</a>
