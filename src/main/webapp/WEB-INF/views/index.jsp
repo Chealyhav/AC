@@ -136,8 +136,8 @@
                 dataType: 'json',
                 success: function(result) {
                     console.log(result);
-                    console.log("data is:"+ result.data[0].name);
-                    $.each(result.data, function (index, item) {
+                    console.log("data is:"+ result.object[0].name);
+                    $.each(result.object, function (index, item) {
                         $("#usersTableBody").append(
                             "<tr><td>" +
                             item.id +
@@ -159,6 +159,23 @@
                             item.id +
                             ")'>Delete</button></td></tr>"
                         );
+                       //  const $row = $('<tr>');
+                       //
+                       //  const $idCell = $('<td>').text(item.id); // ID column
+                       //  const $nameCell = $('<td>').text(item.name); // Name column
+                       //  const $ageCell = $('<td>').text(item.age); // Age column
+                       //  const $phoneCell = $('<td>').text(item.phone); // Phone column
+                       //  const $addressCell = $('<td>').text(item.address); // Address column
+                       //  const $editCell = $('<td>').html(
+                       //      //not work
+                       //      `<button class="btn btn-primary" onclick="editUser()" >Edit</button>`
+                       //  );
+                       //  const $deleteCell = $('<td>').html(
+                       //      `<button class="btn btn-danger" onclick="deleteUser(1)">Delete</button>`
+                       //  );
+                       //
+                       // $row.append($idCell, $nameCell, $ageCell, $phoneCell, $addressCell, $editCell, $deleteCell);
+                       // $('#usersTableBody').append($row);
                     });
                 },
                 error: function(xhr) {
@@ -168,13 +185,13 @@
             });
         }
 
-        editUser = (id) => {
+     editUser = (id) => {
             this.userid = id;
             $.ajax({
                 url: '/users/' + id,
                 method: 'GET',
                 success: function(re) {
-                    const user = re.data;
+                    const user = re.object;
                     $('#userId').val(user.id);
                     $('#name').val(user.name);
                     $('#dob').val(user.dob);
@@ -189,6 +206,7 @@
                 error: function(xhr) {
                     const result = xhr.responseJSON;
                     showMessage(result.message || 'Failed to load user!', result.status || 'ERROR');
+
                 }
             });
         };
@@ -271,15 +289,16 @@
                     $('#userForm')[0].reset();
                 },
                 error: function(xhr) {
+                    const toast = new bootstrap.Toast($('#testToast'));
+                    toast.show();
                     const result = xhr.responseJSON;
-                    $('#userForm')[0].reset();
-                    showMessage(result.message || 'Failed to save user!', result.status || 'ERROR');
+                    showMessage(result.message || 'Failed to save user!');
                 }
             });
         });
 
+            deleteUser = (id) => {
 
-         deleteUser = (id) => {
                 if (confirm('Are you sure you want to delete this user?' + id)) {
                     $.ajax({
                         url: '/users/' + id,

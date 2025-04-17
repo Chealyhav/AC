@@ -19,7 +19,7 @@ public class UserDao {
 	
 	public List<User> getAllUsers() {
 		List<User> users = new ArrayList<>();
-		String sql = "SELECT * FROM users ORDER BY id";
+		String sql = "SELECT * FROM users";
 		
 		try (Connection conn = dataSource.getConnection();
 			 PreparedStatement ps = conn.prepareStatement(sql);

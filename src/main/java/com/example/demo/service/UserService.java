@@ -31,9 +31,8 @@ public class UserService {
 	
 	//add user
 	public Boolean saveUser(User user) {
-	   try{
-		   //check name  and dob in user database not duplicate
 
+		   //check name  and dob in user database not duplicate
 		   userDao.getAllUsers().forEach(u -> {
 			   if(u.getName().equals(user.getName()) && u.getDob().equals(user.getDob())) {
 				   throw new IllegalArgumentException("User with same name and DOB already exists");
@@ -49,18 +48,22 @@ public class UserService {
 		   if(user.getAge() <= 0) {
 			   throw new IllegalArgumentException("Age must be greater than zero");
 		   }
-		   userDao.addUser(user);
-		   if(user.getId() == 0) {
-			   throw new IllegalArgumentException("User ID cannot be zero");
+		   if(user.getPhone().length() != 10) {
+			   throw new IllegalArgumentException("Phone number must be 10 digits");
+		   }
+		   if(user.getAddress().isEmpty()) {
+			   throw new IllegalArgumentException("Address cannot be empty");
+		   }
+		   if(user.getId() != 0) {
+			   throw new IllegalArgumentException("User ID cannot be set for new user");
+		   }
+		   if(userDao.getUserById(user.getId()) != null) {
+			   throw new IllegalArgumentException("Error creating user");
 		   }else {
-			   System.out.println("User saved successfully");
+			   System.out.println("User created successfully");
+			   userDao.addUser(user);
 			   return true;
 		   }
-	   }
-	   catch (Exception e) {
-		   e.printStackTrace();
-		   throw new RuntimeException("Error saving user: " + e.getMessage(), e);
-	   }
     }
 
 	//update user
