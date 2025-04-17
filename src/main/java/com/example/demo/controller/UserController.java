@@ -57,13 +57,13 @@ public class UserController {
 
     @PostMapping
     @ResponseBody
-    public ResponseEntity<ResultMessage> createUser(@RequestBody User user) {
+    public ResponseEntity<ResponseObject> createUser(@RequestBody User user) {
         try {
             userService.saveUser(user);
-            return ResponseEntity.ok(new ResultMessage("User created successfully", "201", "SUCCESS"));
+            return ResponseEntity.ok(new ResponseObject("User created successfully", "201", "SUCCESS", user));
         } catch (Exception e) {
             return ResponseEntity.badRequest()
-                    .body(new ResultMessage( "Error" + e.getMessage(), "400", "ERROR"));
+                    .body(new ResponseObject( "Error" + e.getMessage(), "400", "ERROR",user));
         }
     }
 
@@ -73,7 +73,7 @@ public class UserController {
        try{
               User user = userService.getUserById(id);
               System.out.println("User ID: " + id);
-              model.addAttribute("user", user);
+              model.addAttribute("user", id);
               return "index";
          } catch (Exception e) {
               model.addAttribute("error", "Failed to retrieve user: " + e.getMessage());

@@ -1,6 +1,6 @@
 package com.example.demo.model;
 
-public class User {
+public class User extends AuditTable  {
 	private int id;
 	private String name;
 	private String dob;
