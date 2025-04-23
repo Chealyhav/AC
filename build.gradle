@@ -1,6 +1,6 @@
 plugins {
   id 'java'
-	id 'war'
+  id 'war'
   id 'org.springframework.boot' version '3.4.4'
   id 'io.spring.dependency-management' version '1.1.7'
 }
@@ -13,6 +13,11 @@ java {
 		languageVersion = JavaLanguageVersion.of(21)
 	}
 }
+
+
+//tasks.withType(JavaCompile) {
+//    options.compilerArgs << '-parameters'
+//}
 
 repositories {
 	mavenCentral()
@@ -32,6 +37,9 @@ dependencies {
 	developmentOnly 'org.springframework.boot:spring-boot-devtools'
 	//testing
 	testImplementation 'org.springframework.boot:spring-boot-starter-test'
+	//logger
+	implementation 'org.slf4j:slf4j-api:2.0.3'
+	implementation 'org.springframework.boot:spring-boot-starter-logging'
 	
 
 }
@@ -39,6 +47,8 @@ dependencies {
 tasks.named('test') {
 	useJUnitPlatform()
 }
+
+
 
 bootWar {
 	archiveFileName = 'AC.war'

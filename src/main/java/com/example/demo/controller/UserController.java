@@ -1,109 +1,77 @@
 package com.example.demo.controller;
 
-import com.example.demo.model.ResponseObject;
-import com.example.demo.model.ResultMessage;
-import com.example.demo.model.User;
-import com.example.demo.service.UserService;
+import java.util.List;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseBody;
 
-import java.util.List;
+import com.example.demo.model.ResponseObjects;
+import com.example.demo.model.User;
+import com.example.demo.service.UserService;
 
 @Controller
 @RequestMapping("/users")
 public class UserController {
 
-    @Autowired
-    private UserService userService;
+	@Autowired
+	private UserService userService;
 
-    @GetMapping
-    public String listUsers(Model model) {
-        List<User> users = userService.getAllUsers();
-        model.addAttribute("users", users);
-        return "index";
-    }
+	// call use logger
+	private static final Logger logger = LoggerFactory.getLogger(UserController.class);
 
-    @GetMapping("/data")
-    @ResponseBody
-    public ResponseEntity<ResponseObject> getAllUsers() {
-        try {
-            List<User> users = userService.getAllUsers();
-            return ResponseEntity.ok(new ResponseObject("Users retrieved successfully", "200", "SUCCESS", users));
-        } catch (Exception e) {
-            return ResponseEntity.badRequest()
-                    .body(new ResponseObject("Failed to retrieve users: " + e.getMessage(), "400", "ERROR", e));
-        }
-    }
+	@GetMapping("/test-log")
+	public String testLog() {
+		logger.info("✅ Test log message working");
+		logger.error("❌ Test log message working");
+		return "Logging is working!";
+	}
 
-    @GetMapping("/{id}")
-    @ResponseBody
-    public ResponseEntity<ResponseObject> getUserById(@PathVariable int id) {
-        try {
-            User user = userService.getUserById(id);
-            if (user != null) {
-                return ResponseEntity.ok(new ResponseObject("User retrieved successfully", "200", "SUCCESS", user));
-            } else {
-                return ResponseEntity.badRequest()
-                        .body(new ResponseObject("User not found", "404", "ERROR", null));
-            }
-        } catch (Exception e) {
-            return ResponseEntity.badRequest()
-                    .body(new ResponseObject("Failed to retrieve user: " + e.getMessage(), "400", "ERROR", e));
-        }
-    }
+	@GetMapping
+	public String listUsers(Model model) {
+		ResponseObjects<List<User>> response = userService.getAllUsers();
+		model.addAttribute("users", response.getobject());
+		return "index";
+	}
 
-    @PostMapping
-    @ResponseBody
-    public ResponseEntity<ResponseObject> createUser(@RequestBody User user) {
-        try {
-            userService.saveUser(user);
-            return ResponseEntity.ok(new ResponseObject("User created successfully", "201", "SUCCESS", user));
-        } catch (Exception e) {
-            return ResponseEntity.badRequest()
-                    .body(new ResponseObject( "Error" + e.getMessage(), "400", "ERROR",user));
-        }
-    }
+	@GetMapping("/data")
+	@ResponseBody
+	public ResponseObjects<List<User>> getAllUsers() {
+		return userService.getAllUsers();
+	}
 
-    //edit user
-    @GetMapping("/edit/{id}")
-    public String editUser(@PathVariable int id, Model model) {
-       try{
-              User user = userService.getUserById(id);
-              System.out.println("User ID: " + id);
-              model.addAttribute("user", id);
-              return "index";
-         } catch (Exception e) {
-              model.addAttribute("error", "Failed to retrieve user: " + e.getMessage());
-              return "error";
-       }
+	@GetMapping("/{id}")
+	@ResponseBody
+	public ResponseObjects<User> getUserById(@PathVariable("id") int id) {
+		return userService.getUserById(id);
+	}
 
-    }
+	@PostMapping
+	@ResponseBody
+	public ResponseObjects<User> createUser(@RequestBody User user) {
+		return userService.saveUser(user);
+	}
 
-    @PutMapping("/{id}")
-    @ResponseBody
-    public ResponseEntity<ResultMessage> updateUser(@PathVariable int id, @RequestBody User user) {
-        try {
-            user.setId(id);
-            userService.updateUser(user);
-            return ResponseEntity.ok(new ResultMessage("User updated successfully", "200", "SUCCESS"));
-        } catch (Exception e) {
-            return ResponseEntity.badRequest()
-                    .body(new ResultMessage("Failed to update user: " + e.getMessage(), "400", "ERROR"));
-        }
-    }
+	@PutMapping("/{id}")
+	@ResponseBody
+	public ResponseObjects<User> updateUser(@PathVariable("id") int id, @RequestBody User user) {
+		user.setId(id);
+		return userService.updateUser(user);
+	}
 
-    @DeleteMapping("/{id}")
-    @ResponseBody
-    public ResponseEntity<ResultMessage> deleteUser(@PathVariable int id) {
-        try {
-            userService.deleteUser(id);
-            return ResponseEntity.ok(new ResultMessage("User deleted successfully", "200", "SUCCESS"));
-        } catch (Exception e) {
-            return ResponseEntity.badRequest()
-                    .body(new ResultMessage("Failed to delete user: " + e.getMessage(), "400", "ERROR"));
-        }
-    }
-} 
+	@DeleteMapping("/{id}")
+	@ResponseBody
+	public ResponseObjects<Boolean> deleteUser(@PathVariable("id") int id) {
+		return userService.deleteUser(id);
+	}
+}

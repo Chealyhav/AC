@@ -10,7 +10,6 @@
 <body>
 <div class="container mt-4">
     <h1>User Management</h1>
-    <!-- Toast Message -->
     <div class="toast position-fixed top-0 end-0 m-3" role="alert" aria-live="assertive" aria-atomic="true" id="testToast">
         <div class="toast-header text-bg-primary">
             <strong class="me-auto">User Management</strong>
@@ -20,9 +19,7 @@
             <span class="fw-bold" id="messageText"></span>
         </div>
     </div>
-    <!-- Add Button -->
-    <button type="button" class="btn btn-primary mb-3" id="addUserButton">Add New User</button>
-    <!-- Users Table -->
+    <button type="button" class="btn btn-primary mb-4" id="addUserButton">Add New User</button>
     <table id="usersTable" class="table table-striped table-bordered">
         <thead>
         <tr>
@@ -38,7 +35,6 @@
         <tbody id="usersTableBody"></tbody>
     </table>
 </div>
-<!-- User Modal -->
 <div class="modal fade" id="userModal" tabindex="-1">
     <div class="modal-dialog">
         <div class="modal-content">
@@ -78,19 +74,18 @@
             </div>
             <div class="modal-footer">
                 <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
-                <button type="button" class="btn btn-primary" id="saveUser">Save</button>
+                <button type="button" class="btn btn-primary" id="saveUser" >Save</button>
             </div>
         </div>
     </div>
 </div>
-<!-- Scripts -->
+
 <script src="/resources/js/jquery.min.js"></script>
 <script src="/resources/js/bootstrap.bundle.min.js"></script>
 <script>
     $(document).ready(function () {
         loadUsers();
 
-        // Add New User Button Click Event
         $('#addUserButton').click(function () {
             resetModal();
             $('#title').text('Add New User');
@@ -98,7 +93,6 @@
             $('#userModal').modal('show');
         });
 
-        // Load Users Function
         function loadUsers() {
             $('#usersTableBody').empty();
             $.ajax({
@@ -111,7 +105,7 @@
                         const id = parseInt(item.id);
                         if (isNaN(id)) {
                             console.error('Invalid ID found in dataset:', item.id);
-                            return; // Skip invalid entries
+                            return; 
                         }
                         const $row = $('<tr>');
                         $row.append(
@@ -125,18 +119,22 @@
                                 $('<button>').addClass('btn btn-sm btn-primary me-2').text('Edit').click(() => editUser(id)),
                                 $('<button>').addClass('btn btn-sm btn-danger').text('Delete').click(() => deleteUser(id))
                             )
+                            //
                         );
                         $('#usersTableBody').append($row);
+
                     });
+
                 },
-                error: function (xhr) {
-                    showToast(xhr.responseJSON?.message || 'Failed to load users!', 'ERROR');
+                error: function (e) {
+                    showToast(e.responseJSON?.message || 'Failed to load users!', 'ERROR');
                 }
             });
         }
 
-        // Edit User Function
         function editUser(id) {
+            //link to new page
+            <%--window.location=`/users/${id}`;--%>
             resetModal();
             $('#title').text('Update User');
             $('#saveUser').text('Update');
@@ -152,31 +150,29 @@
                     $('#phone').val(user.phone);
                     $('#address').val(user.address);
                     $('#userModal').modal('show');
+
                 },
-                error: function (xhr) {
-                    showToast(xhr.responseJSON?.message || 'Failed to load user!', 'ERROR');
+                error: function (e) {
+                    showToast(e.responseJSON?.message || 'Failed to load user!', 'ERROR');
                 }
             });
         }
-
-        // Delete User Function
         function deleteUser(id) {
             if (confirm('Are you sure you want to delete this user?')) {
                 $.ajax({
-                    url: `/users/` + id,
+                    url: `/users/` + id ,
                     method: 'DELETE',
                     success: function (res) {
                         showToast(res.message || 'User deleted successfully!', 'SUCCESS');
                         loadUsers();
                     },
-                    error: function (xhr) {
-                        showToast(xhr.responseJSON?.message || 'Failed to delete user!', 'ERROR');
+                    error: function (e) {
+                        showToast(e.responseJSON?.message || 'Failed to delete user!', 'ERROR');
                     }
                 });
             }
         }
 
-        // Save User Function
         $('#saveUser').click(function () {
             const user = {
                 id: $('#userId').val(),
@@ -187,20 +183,28 @@
                 address: $('#address').val().trim()
             };
             $('.text-danger').text('');
-
-            // Validation Rules
-            if (!/^[a-zA-Z\s]+$/.test(user.name)) {
-                $('#nameError').text('Name must be in English!');
+			if (!user.name) {
+                $('#nameError').text('Name cannot be empty!');
                 return;
             }
+			if (!/^[a-zA-Z\s]+$/.test(user.name)) {
+			    $('#nameError').text('Name must be in English!');
+			    return;
+			}
+            //nanme not use symbols
+            if ( /[`!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?~]/.test(user.name)) {
+                $('#nameError').text('Name cannot contain symbols!');
+                return;
+            }
+			if (!user.dob || new Date(user.dob) > new Date()) {
+			     $('#dobError').text('Date of Birth cannot be in the future!');
+			     return;
+			 }
             if (!user.age || user.age <= 0 || user.age > 200) {
                 $('#ageError').text('Age must be between 1 and 200!');
                 return;
             }
-            if (!user.dob || new Date(user.dob) > new Date()) {
-                $('#dobError').text('Date of Birth cannot be in the future!');
-                return;
-            }
+            
             if (user.phone.length < 10 || user.phone[0] !== '0') {
                 $('#phoneError').text('Phone Number must be at least 10 digits and start with 0!');
                 return;
@@ -223,9 +227,11 @@
                     resetModal();
                     showToast(res.message || 'User saved successfully!', 'SUCCESS');
                     loadUsers();
+					
                 },
-                error: function (xhr) {
-                    showToast(xhr.responseJSON?.message || 'Failed to save user!', 'ERROR');
+                error: function (e) {
+
+                    showToast(e.responseJSON?.message || 'Failed to save user!', 'ERROR');
                 }
             });
         });
@@ -236,7 +242,6 @@
             $('#userId').val('');
             $('.text-danger').text('');
         }
-
 
         function showToast(message, status) {
             $('#messageText').text(message);

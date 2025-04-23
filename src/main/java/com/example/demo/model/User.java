@@ -1,9 +1,11 @@
 package com.example.demo.model;
 
-public class User extends AuditTable  {
+import java.util.Date;
+
+public class User  {
 	private int id;
 	private String name;
-	private String dob;
+	private Date dob;
 	private int age;
 	private String phone;
 	private String address;
@@ -11,7 +13,7 @@ public class User extends AuditTable  {
 	public User() {
 	}
 
-	public User(String name, String dob, int age, String phone, String address) {
+	public User(String name, Date dob, int age, String phone, String address) {
 		this.name = name;
 		this.dob = dob;
 		this.age = age;
@@ -35,11 +37,11 @@ public class User extends AuditTable  {
 		this.name = name;
 	}
 
-	public String getDob() {
+	public Date getDob() {
 		return dob;
 	}
 
-	public void setDob(String dob) {
+	public void setDob(Date dob) {
 		this.dob = dob;
 	}
 
