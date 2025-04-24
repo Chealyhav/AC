@@ -163,7 +163,8 @@
                     url: `/users/` + id ,
                     method: 'DELETE',
                     success: function (res) {
-                        showToast(res.message || 'User deleted successfully!', 'SUCCESS');
+                        console.log(res);
+                        showToast(res.message );
                         loadUsers();
                     },
                     error: function (e) {
@@ -191,21 +192,21 @@
 			    $('#nameError').text('Name must be in English!');
 			    return;
 			}
-            //nanme not use symbols
-            if ( /[`!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?~]/.test(user.name)) {
-                $('#nameError').text('Name cannot contain symbols!');
-                return;
-            }
 			if (!user.dob || new Date(user.dob) > new Date()) {
 			     $('#dobError').text('Date of Birth cannot be in the future!');
 			     return;
-			 }
-            if (!user.age || user.age <= 0 || user.age > 200) {
-                $('#ageError').text('Age must be between 1 and 200!');
+            }
+            //check format
+            if (!/^\d{4}-\d{2}-\d{2}$/.test(user.dob)) {
+                $('#dobError').text('Date of Birth must be in YYYY-MM-DD format!');
+                return;
+            }
+            if (!user.age || user.age <= 0 || user.age > 120) {
+                $('#ageError').text('Age must be between 1 and 120!');
                 return;
             }
             
-            if (user.phone.length < 10 || user.phone[0] !== '0') {
+            if (user.phone[0] !== '0' || !/^[0-9]+$/.test(user.phone) ) {
                 $('#phoneError').text('Phone Number must be at least 10 digits and start with 0!');
                 return;
             }
@@ -223,15 +224,16 @@
                 contentType: 'application/json',
                 data: JSON.stringify(user),
                 success: function (res) {
+                    console.log(res);
                     $('#userModal').modal('hide');
                     resetModal();
-                    showToast(res.message || 'User saved successfully!', 'SUCCESS');
+                    showToast(res.message || (user.id ? 'User updated successfully!' : 'User saved successfully!'));
                     loadUsers();
-					
                 },
                 error: function (e) {
-
-                    showToast(e.responseJSON?.message || 'Failed to save user!', 'ERROR');
+                    console.error(e);
+                    const errorMessage = e.responseJSON?.message;
+                    showToast(errorMessage);
                 }
             });
         });

@@ -2,6 +2,7 @@ package com.example.demo.controller;
 
 import java.util.List;
 
+import com.example.demo.model.ResultMessage;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -30,48 +31,45 @@ public class UserController {
 	// call use logger
 	private static final Logger logger = LoggerFactory.getLogger(UserController.class);
 
-	@GetMapping("/test-log")
-	public String testLog() {
-		logger.info("✅ Test log message working");
-		logger.error("❌ Test log message working");
-		return "Logging is working!";
-	}
-
 	@GetMapping
 	public String listUsers(Model model) {
-		ResponseObjects<List<User>> response = userService.getAllUsers();
+		ResponseObjects<Object> response = userService.getAllUsers();
 		model.addAttribute("users", response.getobject());
 		return "index";
 	}
 
 	@GetMapping("/data")
 	@ResponseBody
-	public ResponseObjects<List<User>> getAllUsers() {
-		return userService.getAllUsers();
+	public ResponseObjects<Object> getAllUsers() {
+		logger.info("Fetching all users");
+		ResponseObjects<Object> response = userService.getAllUsers();
+		return response;
 	}
 
 	@GetMapping("/{id}")
 	@ResponseBody
-	public ResponseObjects<User> getUserById(@PathVariable("id") int id) {
+	public ResponseObjects<Object> getUserById(@PathVariable("id") int id) {
 		return userService.getUserById(id);
 	}
 
 	@PostMapping
 	@ResponseBody
-	public ResponseObjects<User> createUser(@RequestBody User user) {
-		return userService.saveUser(user);
+	public ResultMessage createUser(@RequestBody User user) {
+		ResultMessage res = userService.saveUser(user);
+		System.out.println("User: " + res);
+		return res;
 	}
 
 	@PutMapping("/{id}")
 	@ResponseBody
-	public ResponseObjects<User> updateUser(@PathVariable("id") int id, @RequestBody User user) {
+	public ResultMessage updateUser(@PathVariable("id") int id, @RequestBody User user) {
 		user.setId(id);
 		return userService.updateUser(user);
 	}
 
 	@DeleteMapping("/{id}")
 	@ResponseBody
-	public ResponseObjects<Boolean> deleteUser(@PathVariable("id") int id) {
+	public ResultMessage deleteUser(@PathVariable("id") int id) {
 		return userService.deleteUser(id);
 	}
 }

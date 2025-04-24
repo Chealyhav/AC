@@ -16,6 +16,9 @@ public class ResultMessage {
         this.code = Integer.parseInt(code);
         this.status = status;
     }
+    public ResultMessage() {
+         super();
+    }
 
     public String getMessage() {
         return message;

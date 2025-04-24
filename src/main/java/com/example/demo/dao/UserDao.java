@@ -7,6 +7,8 @@ import java.util.List;
 import javax.sql.DataSource;
 
 import com.example.demo.controller.UserController;
+import com.example.demo.model.ResponseObjects;
+import com.example.demo.model.ResultMessage;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -22,113 +24,170 @@ public class UserDao {
 	@Autowired
 	private DataSource dataSource;
 
-	public List<User> getAllUsers() {
+	public ResponseObjects<Object> getAllUsers() {
 		List<User> users = new ArrayList<>();
-		String sql = "{call get_all_users ()}";
+		String sql = "{call get_all_users(?)}";
 		try (Connection conn = dataSource.getConnection();
-			CallableStatement cs = conn.prepareCall(sql);
-			ResultSet rs = cs.executeQuery()) {
-			while (rs.next()) {
-				User user = new User();
-				user.setId(rs.getInt("id"));
-				user.setName(rs.getString("name"));
-				user.setDob(rs.getDate("dob"));
-				user.setAge(rs.getInt("age"));
-				user.setPhone(rs.getString("phone"));
-				user.setAddress(rs.getString("address"));
-				users.add(user);
+			 CallableStatement cs = conn.prepareCall(sql)) {
+			cs.registerOutParameter(1, Types.VARCHAR);
+			try (ResultSet rs = cs.executeQuery()) {
+				while (rs.next()) {
+					User user = new User();
+					user.setId(rs.getInt("id"));
+					user.setName(rs.getString("name"));
+					user.setDob(rs.getDate("dob").toLocalDate());
+					user.setAge(rs.getInt("age"));
+					user.setPhone(rs.getString("phone"));
+					user.setAddress(rs.getString("address"));
+					users.add(user);
+				}
 			}
-		} catch (Exception e) {
+			String message = cs.getString(1);
+			if (users.isEmpty()) {
+				return new ResponseObjects<>(message, "404", ResultMessage.STATUS_FAIL, null);
+			}
+			return new ResponseObjects<>(message, "200", ResultMessage.STATUS_SUCCESS, users);
+		} catch (SQLException e) {
 			e.printStackTrace();
-			logger.error("sql",e);
-			System.out.println("Error fetching user: " + e.getMessage());
+			String errorMessage = e.getMessage();
+			if (errorMessage.contains("SQLSTATE[45000]")) {
+				return new ResponseObjects<>(errorMessage.substring(errorMessage.indexOf(":") + 1).trim(), "400", ResultMessage.STATUS_ERROR, null);
+			}
+			return new ResponseObjects<>("Database error: " + e.getMessage(), "500", ResultMessage.STATUS_ERROR, null);
 		}
-		return users;
 	}
 
-	public User getUserById(int id) {
+	public ResponseObjects<Object> getUserById(int id) {
 		String sql = "{call get_by_id(?, ?)}";
 		try (Connection conn = dataSource.getConnection();
-		    CallableStatement cs = conn.prepareCall(sql)) {
-			System.out.println(cs);
+			 CallableStatement cs = conn.prepareCall(sql)) {
+			System.out.println("SQL: " + sql);
 			logger.error(cs.toString());
 			cs.setInt(1, id);
-//			cs.registerOutParameter(2, Types.VARCHAR); // OUT
+			cs.registerOutParameter(2, Types.VARCHAR);
 			try (ResultSet rs = cs.executeQuery()) {
 				if (rs.next()) {
 					User user = new User();
 					user.setId(rs.getInt("id"));
 					user.setName(rs.getString("name"));
-					user.setDob(rs.getDate("dob"));
+					user.setDob(rs.getDate("dob").toLocalDate());
 					user.setAge(rs.getInt("age"));
 					user.setPhone(rs.getString("phone"));
 					user.setAddress(rs.getString("address"));
-					return user;
+
+
+			       String message = cs.getString(2);
+					if (message.contains("successfully")) {
+						return new ResponseObjects<>("User retrieved successfully", "200", ResultMessage.STATUS_SUCCESS, user);
+					} else {
+						return new ResponseObjects<>(message, "404", ResultMessage.STATUS_FAIL, null);
+					}
 				}
 			}
-
 		} catch (Exception e) {
 			e.printStackTrace();
 			System.out.println("Error fetching user by ID: " + e.getMessage());
+			return new ResponseObjects<>("Error fetching user by ID", "500", ResultMessage.STATUS_ERROR, null);
 
 		}
-		return null;
+		return new ResponseObjects<>("User not found", "404", ResultMessage.STATUS_FAIL, null);
 	}
 
-	public void addUser(User user) {
-		String sql = "{call add_user(?, ?, ?, ?, ?)}";
+	public ResultMessage addUser(User user) {
+		String sql = "{call create_user(?, ?, ?, ?, ?, ?)}";
 		try (Connection conn = dataSource.getConnection();
-			CallableStatement cs = conn.prepareCall(sql)) {
+			 CallableStatement cs = conn.prepareCall(sql)) {
 			cs.setString(1, user.getName());
-			cs.setDate(2, (Date) user.getDob());
+			cs.setDate(2, Date.valueOf(user.getDob()));
 			cs.setInt(3, user.getAge());
 			cs.setString(4, user.getPhone());
 			cs.setString(5, user.getAddress());
-			int affectedRows = cs.executeUpdate();
-			if (affectedRows == 0) {
-				System.out.println("Error creating user");
+			cs.registerOutParameter(6, Types.VARCHAR);
+
+			cs.execute();
+			String message = cs.getString(6);
+			System.out.println("Message: " + message);
+			if (message.contains("successfully")) {
+				logger.info("User added successfully: " + message);
+				return new ResultMessage(message, "200", "SUCCESS");
+			} else {
+				logger.error("Error adding user: " + message);
+				return new ResultMessage(message, "400", "ERROR");
 			}
+
 		} catch (Exception e) {
-			e.printStackTrace();
-			System.out.println("Error creating user" + e.getMessage());
+			logger.error("error adding user ex: " + e.getMessage());
+
+			return new ResultMessage("An unexpected error occurred", "500", "ERROR");
 		}
 	}
 
-	public void updateUser(User user) {
-		String sql = "{call update_user(?, ?, ?, ?, ?, ?)}";
+	public ResultMessage updateUser(User user) {
+		String sql = "{call update_user(?, ?, ?, ?, ?, ?, ?)}";
 		try (Connection conn = dataSource.getConnection(); CallableStatement cs = conn.prepareCall(sql)) {
-			cs.setString(1, user.getName());
-			cs.setDate(2, (Date) user.getDob());
-			cs.setInt(3, user.getAge());
-			cs.setString(4, user.getPhone());
-			cs.setString(5, user.getAddress());
-			cs.setInt(6, user.getId());
-			int affectedRows = cs.executeUpdate();
-			if (affectedRows == 0) {
-				System.out.println("Error updating user");
-			}
+			cs.setInt(1, user.getId());
+			cs.setString(2, user.getName());
+			cs.setDate(3, Date.valueOf(user.getDob()));
+			cs.setInt(4, user.getAge());
+			cs.setString(5, user.getPhone());
+			cs.setString(6, user.getAddress());
+			cs.registerOutParameter(7, Types.VARCHAR);
+			cs.execute();
+			String message = cs.getString(7);
+//			if (message.contains("successfully")) {
+//				return new ResultMessage(message, "0", "SUCCESS");
+//			} else {
+//				return new ResultMessage(message, "-1", "ERROR");
+//			}
+			return new ResultMessage(message, "200", "SUCCESS");
 		} catch (Exception e) {
 			e.printStackTrace();
-			System.out.println("Error updating user" + e.getMessage());
+//			String errorMessage = e.getMessage();
+//			if (errorMessage.contains("SQLSTATE[45000]")) {
+//				return new ResultMessage(errorMessage.substring(errorMessage.indexOf(":") + 1).trim(), "400", "ERROR");
+//			}
+			return new ResultMessage(e.getMessage(), "500", "ERROR");
+
 		}
 	}
 
-	public User deleteUser(int id) {
-		String sql = "{call delete_user(?)}";
+	public ResultMessage deleteUser(int id) {
+		String sql = "{call delete_user(?, ?)}";
 		try (Connection conn = dataSource.getConnection(); CallableStatement cs = conn.prepareCall(sql)) {
 			cs.setInt(1, id);
-			int affectedRows = cs.executeUpdate();
-			if (affectedRows == 0) {
-				System.out.println("Error deleting user");
+			cs.registerOutParameter(2, Types.VARCHAR);
+			cs.execute();
+			String message = cs.getString(2);
+			if (message.contains("successfully")) {
+				return new ResultMessage(message, "0", "SUCCESS");
 			} else {
-				System.out.println("User deleted successfully");
+				return new ResultMessage(message, "-1", "ERROR");
 			}
-			return null;
-		} catch (Exception e) {
+		} catch (SQLException e) {
+            String errorMessage = e.getMessage();
+            if (errorMessage.contains("SQLSTATE '23000'")) {
+                return new ResultMessage("User with this name or date of birth already exists", "409", "ERROR");
+            } else {
+                return new ResultMessage(errorMessage, "500", "ERROR");
+            }
+        }
+		catch (Exception e) {
 			e.printStackTrace();
-			System.out.println("Error deleting user" + e.getMessage());
+			return new ResultMessage("An unexpected error occurred", "500", "ERROR");
 		}
-		return null;
 	}
 
 }
+
+
+
+
+
+
+
+
+
+
+
+
+

@@ -1,5 +1,6 @@
 package com.example.demo.service;
 
+import java.time.LocalDate;
 import java.util.List;
 
 import com.example.demo.exception.UserException;
@@ -19,68 +20,52 @@ public class UserService {
 	private UserDao userDao;
 
 	// get all users
-	public ResponseObjects<List<User>> getAllUsers() {
-		try {
-			List<User> users = userDao.getAllUsers();
-			return new ResponseObjects<>("Users retrieved successfully", "200", ResultMessage.STATUS_SUCCESS, users);
-		} catch (Exception e) {
-			return new ResponseObjects<>("Error retrieving users", "500", ResultMessage.STATUS_ERROR, null);
-		}
+	public ResponseObjects<Object> getAllUsers() {
+			ResponseObjects<Object> response = userDao.getAllUsers();
+			return response;
 	}
 
-	public ResponseObjects<User> getUserById(int id) {
+	public ResponseObjects<Object> getUserById(int id) {
 		if (id <= 0) {
-			return new ResponseObjects<>("Invalid user ID", "400", ResultMessage.STATUS_ERROR, null);
+			throw new UserException("Invalid user ID", "400", ResultMessage.STATUS_ERROR);
 		}
-		try {
-			User user = userDao.getUserById(id);
-			if (user == null) {
-				return new ResponseObjects<>("User not found", "404", ResultMessage.STATUS_ERROR, null);
-			}
-			return new ResponseObjects<>("User retrieved successfully", "200", ResultMessage.STATUS_SUCCESS, user);
-		} catch (Exception e) {
-			return new ResponseObjects<>(e.getMessage(), "500", ResultMessage.STATUS_ERROR, null);
-		}
+		ResponseObjects<Object> response = userDao.getUserById(id);
+
+	   return response;
 	}
 
 	// add user
-	public ResponseObjects<User> saveUser(User user) {
-		String validationMessage = UserValidator.validate(user);
-		if (!validationMessage.equals("ok")) {
-			return new ResponseObjects<>(validationMessage, "400", ResultMessage.STATUS_ERROR, null);
-		}
-		try {
-			userDao.addUser(user);
-			return new ResponseObjects<>("User created successfully", "201", ResultMessage.STATUS_SUCCESS, user);
-		} catch (Exception e) {
-			return new ResponseObjects<>("Error creating user", "500", ResultMessage.STATUS_ERROR, null);
-		}
+	public ResultMessage saveUser(User user) {
+//		if (user == null) {
+//			throw new UserException("User data cannot be null", "400", ResultMessage.STATUS_ERROR);
+//		}
+//		String validationMessage = UserValidator.validate(user);
+//		if (!validationMessage.equals("ok")) {
+//			throw new UserException(validationMessage, "400", ResultMessage.STATUS_ERROR);
+//		}
+		return userDao.addUser(user);
 	}
 
 	// update user
-	public ResponseObjects<User> updateUser(User user) {
-		try {
-			User existingUser = userDao.getUserById(user.getId());
-			if (existingUser == null) {
-				return new ResponseObjects<>("User not found", "404", ResultMessage.STATUS_ERROR, null);
-			}
-			userDao.updateUser(user);
-			return new ResponseObjects<>("User updated successfully", "200", ResultMessage.STATUS_SUCCESS, user);
-		} catch (Exception e) {
-			return new ResponseObjects<>("Error updating user", "500", ResultMessage.STATUS_ERROR, null);
+	public ResultMessage updateUser(User user) {
+		if (user == null) {
+			throw new UserException("User data cannot be null", "400", ResultMessage.STATUS_ERROR);
 		}
+
+		String validationMessage = UserValidator.validate(user);
+		if (!validationMessage.equals("ok")) {
+			throw new UserException(validationMessage, "400", ResultMessage.STATUS_ERROR);
+		}
+
+		return userDao.updateUser(user);
 	}
 
-	public ResponseObjects<Boolean> deleteUser(int id) {
-		try {
-			User user = userDao.getUserById(id);
-			if (user == null) {
-				return new ResponseObjects<>("User not found", "404", ResultMessage.STATUS_ERROR, null);
-			}
-			userDao.deleteUser(id);
-			return new ResponseObjects<>("User deleted successfully", "200", ResultMessage.STATUS_SUCCESS, true);
-		} catch (Exception e) {
-			return new ResponseObjects<>("Error deleting user", "500", ResultMessage.STATUS_ERROR, null);
-		}
+	public ResultMessage deleteUser(int id) {
+
+		ResultMessage resultMessage = userDao.deleteUser(id);
+
+		return resultMessage;
 	}
 }
+
+

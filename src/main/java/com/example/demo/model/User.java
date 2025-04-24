@@ -1,11 +1,14 @@
 package com.example.demo.model;
+import com.fasterxml.jackson.annotation.JsonFormat;
 
-import java.util.Date;
+import java.sql.Date;
+import java.time.LocalDate;
 
 public class User  {
 	private int id;
 	private String name;
-	private Date dob;
+	@JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd")
+	private LocalDate dob;
 	private int age;
 	private String phone;
 	private String address;
@@ -13,7 +16,7 @@ public class User  {
 	public User() {
 	}
 
-	public User(String name, Date dob, int age, String phone, String address) {
+	public User(String name, LocalDate  dob, int age, String phone, String address) {
 		this.name = name;
 		this.dob = dob;
 		this.age = age;
@@ -37,11 +40,11 @@ public class User  {
 		this.name = name;
 	}
 
-	public Date getDob() {
+	public LocalDate getDob() {
 		return dob;
 	}
 
-	public void setDob(Date dob) {
+	public void setDob(LocalDate  dob) {
 		this.dob = dob;
 	}
 

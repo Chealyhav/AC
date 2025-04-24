@@ -51,7 +51,7 @@ public class ResponseObjects<T> extends ResultMessage {
 
 	@Override
 	public String toString() {
-		return "ResponseObject [object=" + object + ", toString()=" + super.toString() + "]";
+		return "ResponseObject [object=" + object + ", status=" + getStatus() + ", code=" + getCode() + ", message=" + getMessage() + "]";
 	}
 
 	public T getobject() {
