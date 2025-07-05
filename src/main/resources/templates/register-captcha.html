@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Register with Captcha</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        .captcha-container {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .captcha-image {
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        .refresh-btn {
+            background: none;
+            border: none;
+            font-size: 20px;
+            cursor: pointer;
+            color: #007bff;
+        }
+        .form-container {
+            max-width: 600px;
+            margin: 50px auto;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 0 20px rgba(0,0,0,0.1);
+            background: white;
+        }
+        .error-message {
+            color: #dc3545;
+            font-size: 14px;
+            margin-top: 5px;
+        }
+        .success-message {
+            color: #28a745;
+            font-size: 14px;
+            margin-top: 5px;
+        }
+    </style>
+</head>
+<body class="bg-light">
+    <div class="container">
+        <div class="form-container">
+            <h2 class="text-center mb-4">Register with Captcha</h2>
+            
+            <div class="alert alert-info">
+                <strong>Validation Order:</strong>
+                <ol class="mb-0">
+                    <li><strong>Date of Birth</strong> - Verified first using stored procedure</li>
+                    <li><strong>Captcha</strong> - Security validation</li>
+                    <li><strong>Form Fields</strong> - General validation</li>
+                </ol>
+            </div>
+            
+            <div id="alertContainer"></div>
+            
+            <form id="captchaRegistrationForm">
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label for="name" class="form-label">Full Name *</label>
+                        <input type="text" class="form-control" id="name" name="name" required>
+                        <div class="error-message" id="nameError"></div>
+                    </div>
+                    
+                    <div class="col-md-6 mb-3">
+                        <label for="email" class="form-label">Email *</label>
+                        <input type="email" class="form-control" id="email" name="email" required>
+                        <div class="error-message" id="emailError"></div>
+                    </div>
+                </div>
+                
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label for="username" class="form-label">Username *</label>
+                        <input type="text" class="form-control" id="username" name="username" required>
+                        <div class="error-message" id="usernameError"></div>
+                        <small class="form-text text-muted">Username for DOB verification</small>
+                    </div>
+                    
+                    <div class="col-md-6 mb-3">
+                        <label for="phone" class="form-label">Phone Number *</label>
+                        <input type="tel" class="form-control" id="phone" name="phone" required>
+                        <div class="error-message" id="phoneError"></div>
+                    </div>
+                </div>
+                
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label for="phone" class="form-label">Phone Number *</label>
+                        <input type="tel" class="form-control" id="phone" name="phone" required>
+                        <div class="error-message" id="phoneError"></div>
+                    </div>
+                    
+                    <div class="col-md-6 mb-3">
+                        <label for="dob" class="form-label">
+                            Date of Birth * 
+                            <span class="badge bg-primary ms-1" title="Validated First">1st</span>
+                        </label>
+                        <input type="date" class="form-control" id="dob" name="dob" required>
+                        <div class="error-message" id="dobError"></div>
+                        <small class="form-text text-muted">Age must be between 13-120 years</small>
+                    </div>
+                </div>
+                
+                <div class="mb-3">
+                    <label for="address" class="form-label">Address</label>
+                    <textarea class="form-control" id="address" name="address" rows="3"></textarea>
+                    <div class="error-message" id="addressError"></div>
+                </div>
+                
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label for="password" class="form-label">Password *</label>
+                        <input type="password" class="form-control" id="password" name="password" required>
+                        <div class="error-message" id="passwordError"></div>
+                        <small class="form-text text-muted">
+                            Password must be at least 8 characters with uppercase, lowercase, number and special character
+                        </small>
+                    </div>
+                    
+                    <div class="col-md-6 mb-3">
+                        <label for="confirmPassword" class="form-label">Confirm Password *</label>
+                        <input type="password" class="form-control" id="confirmPassword" name="confirmPassword" required>
+                        <div class="error-message" id="confirmPasswordError"></div>
+                    </div>
+                </div>
+                
+                <div class="mb-3">
+                    <label class="form-label">
+                        Captcha Verification * 
+                        <span class="badge bg-warning ms-1" title="Validated Second">2nd</span>
+                    </label>
+                    <div class="captcha-container">
+                        <img id="captchaImage" class="captcha-image" alt="Captcha" style="width: 200px; height: 50px;">
+                        <button type="button" class="refresh-btn" onclick="refreshCaptcha()" title="Refresh Captcha">
+                            🔄
+                        </button>
+                    </div>
+                    <input type="text" class="form-control mt-2" id="captchaText" name="captchaText" placeholder="Enter captcha text" required>
+                    <input type="hidden" id="captchaSessionId" name="captchaSessionId">
+                    <div class="error-message" id="captchaError"></div>
+                </div>
+                
+                <div class="d-grid gap-2">
+                    <button type="submit" class="btn btn-primary btn-lg">Register</button>
+                </div>
+                
+                <div class="text-center mt-3">
+                    <a href="/auth/login" class="text-decoration-none">Already have an account? Login here</a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        let currentCaptchaSessionId = '';
+        
+        // Load captcha on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            loadCaptcha();
+        });
+        
+        function loadCaptcha() {
+            fetch('/auth/generate-captcha')
+                .then(response => response.json())
+                .then(data => {
+                    document.getElementById('captchaImage').src = data.captchaImage;
+                    document.getElementById('captchaSessionId').value = data.sessionId;
+                    currentCaptchaSessionId = data.sessionId;
+                })
+                .catch(error => {
+                    console.error('Error loading captcha:', error);
+                    showAlert('Error loading captcha. Please refresh the page.', 'danger');
+                });
+        }
+        
+        function refreshCaptcha() {
+            loadCaptcha();
+            document.getElementById('captchaText').value = '';
+        }
+        
+        function showAlert(message, type) {
+            const alertContainer = document.getElementById('alertContainer');
+            alertContainer.innerHTML = `
+                <div class="alert alert-${type} alert-dismissible fade show" role="alert">
+                    ${message}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            `;
+        }
+        
+        function clearErrors() {
+            const errorElements = document.querySelectorAll('.error-message');
+            errorElements.forEach(element => {
+                element.textContent = '';
+            });
+        }
+        
+        function validateForm() {
+            clearErrors();
+            let isValid = true;
+            
+            // Step 1: Check DOB FIRST (most important validation)
+            const dob = document.getElementById('dob').value;
+            if (!dob) {
+                document.getElementById('dobError').textContent = 'Date of birth is required';
+                isValid = false;
+            } else {
+                const dobDate = new Date(dob);
+                const today = new Date();
+                const age = today.getFullYear() - dobDate.getFullYear();
+                if (age < 13 || age > 120) {
+                    document.getElementById('dobError').textContent = 'Please enter a valid date of birth (age between 13-120)';
+                    isValid = false;
+                }
+            }
+            
+            // Step 2: Username validation (needed for DOB verification)
+            const username = document.getElementById('username').value.trim();
+            if (!username) {
+                document.getElementById('usernameError').textContent = 'Username is required';
+                isValid = false;
+            } else if (username.length < 3) {
+                document.getElementById('usernameError').textContent = 'Username must be at least 3 characters';
+                isValid = false;
+            }
+            
+            // Step 3: Other field validations
+            const name = document.getElementById('name').value.trim();
+            if (!name) {
+                document.getElementById('nameError').textContent = 'Name is required';
+                isValid = false;
+            }
+            
+            // Email validation
+            const email = document.getElementById('email').value.trim();
+            const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+            if (!email) {
+                document.getElementById('emailError').textContent = 'Email is required';
+                isValid = false;
+            } else if (!emailRegex.test(email)) {
+                document.getElementById('emailError').textContent = 'Please enter a valid email';
+                isValid = false;
+            }
+            
+            // Phone validation
+            const phone = document.getElementById('phone').value.trim();
+            const phoneRegex = /^\d{10}$/;
+            if (!phone) {
+                document.getElementById('phoneError').textContent = 'Phone number is required';
+                isValid = false;
+            } else if (!phoneRegex.test(phone)) {
+                document.getElementById('phoneError').textContent = 'Please enter a valid 10-digit phone number';
+                isValid = false;
+            }
+            
+            // Password validation
+            const password = document.getElementById('password').value;
+            const passwordRegex = /^(?=.*[0-9])(?=.*[a-z])(?=.*[A-Z])(?=.*[@#$%^&+=])(?=\S+$).{8,}$/;
+            if (!password) {
+                document.getElementById('passwordError').textContent = 'Password is required';
+                isValid = false;
+            } else if (!passwordRegex.test(password)) {
+                document.getElementById('passwordError').textContent = 'Password must be at least 8 characters with uppercase, lowercase, number and special character';
+                isValid = false;
+            }
+            
+            // Confirm password validation
+            const confirmPassword = document.getElementById('confirmPassword').value;
+            if (!confirmPassword) {
+                document.getElementById('confirmPasswordError').textContent = 'Please confirm your password';
+                isValid = false;
+            } else if (password !== confirmPassword) {
+                document.getElementById('confirmPasswordError').textContent = 'Passwords do not match';
+                isValid = false;
+            }
+            
+            // Captcha validation
+            const captchaText = document.getElementById('captchaText').value.trim();
+            if (!captchaText) {
+                document.getElementById('captchaError').textContent = 'Please enter the captcha text';
+                isValid = false;
+            }
+            
+            return isValid;
+        }
+        
+        document.getElementById('captchaRegistrationForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            if (!validateForm()) {
+                return;
+            }
+            
+            const formData = {
+                name: document.getElementById('name').value.trim(),
+                email: document.getElementById('email').value.trim(),
+                username: document.getElementById('username').value.trim(),
+                phone: document.getElementById('phone').value.trim(),
+                dob: document.getElementById('dob').value,
+                address: document.getElementById('address').value.trim(),
+                password: document.getElementById('password').value,
+                captchaText: document.getElementById('captchaText').value.trim(),
+                captchaSessionId: document.getElementById('captchaSessionId').value
+            };
+            
+            // Disable submit button
+            const submitBtn = document.querySelector('button[type="submit"]');
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'Registering...';
+            
+            fetch('/auth/register-captcha', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(formData)
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.status === 'SUCCESS') {
+                    showAlert('Registration successful! Please check your email for verification.', 'success');
+                    document.getElementById('captchaRegistrationForm').reset();
+                    loadCaptcha();
+                } else {
+                    showAlert(data.message || 'Registration failed. Please try again.', 'danger');
+                    if (data.message && data.message.toLowerCase().includes('captcha')) {
+                        refreshCaptcha();
+                    }
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                showAlert('An error occurred. Please try again.', 'danger');
+            })
+            .finally(() => {
+                // Re-enable submit button
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'Register';
+            });
+        });
+    </script>
+</body>
+</html> 

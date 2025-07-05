@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <title>Update Multiple User Status</title>
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        .user-id { margin-bottom: 5px; }
+        label { margin-right: 15px; font-weight: bold; }
+        button { margin-top: 10px; padding: 8px 15px; }
+        .add-btn { margin-left: 10px; padding: 5px 10px; }
+    </style>
+</head>
+<body>
+
+<h2>Update User Status</h2>
+
+<form id="statusForm">
+    <div id="userIdsContainer">
+        <div class="user-id">
+            <input type="number" class="userIdInput" placeholder="Enter User ID" required />
+        </div>
+    </div>
+
+    <button type="button" class="add-btn" onclick="addUserInput()">Add More User</button>
+    <br><br>
+
+    <label>
+        <input type="radio" name="status" value="1" checked /> Enable
+    </label>
+    <label>
+        <input type="radio" name="status" value="0" /> Disable
+    </label>
+    <br/>
+
+    <button type="submit">Submit</button>
+</form>
+
+<script>
+    function addUserInput() {
+        const input = `<div class="user-id">
+            <input type="number" class="userIdInput" placeholder="Enter User ID" required />
+        </div>`;
+        $('#userIdsContainer').append(input);
+    }
+
+    $('#statusForm').submit(function(event) {
+        event.preventDefault();
+
+        const status = $('input[name="status"]:checked').val();
+        const userIds = [];
+
+        $('.userIdInput').each(function() {
+            const val = $(this).val().trim();
+            if (val !== '') {
+                userIds.push({
+                    id: parseInt(val),
+                    status: status
+                });
+            }
+        });
+
+        if (userIds.length === 0) {
+            alert("Please enter at least one user ID.");
+            return;
+        }
+
+        $.ajax({
+            url: '/users/user_status',  // adjust this to your actual backend endpoint
+            method: 'POST',
+            contentType: 'application/json',
+            data: JSON.stringify(userIds),
+            success: function(response) {
+                alert('Success: ' + (response.message || JSON.stringify(response)));
+            },
+            error: function(xhr) {
+                let errorMsg = xhr.responseJSON?.message || xhr.statusText || 'Unknown error';
+                alert('Error: ' + errorMsg);
+            }
+        });
+    });
+</script>
+
+</body>
+</html>

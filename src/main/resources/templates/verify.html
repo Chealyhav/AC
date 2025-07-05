@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Verify Code &amp; Reset Password</title>
+</head>
+<body>
+    <h2>Verify Code</h2>
+    <form action="/verify" method="post">
+        <input type="text" name="userId" placeholder="User ID" required><br>
+        <input type="text" name="token" placeholder="Verification Token" required><br>
+        <input type="text" name="code" placeholder="Verification Code" required><br>
+        <input type="password" name="newPassword" placeholder="New Password or PIN" required><br>
+        <button type="submit">Reset Password</button>
+    </form>
+</body>
+</html>
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+  <title>User Verification</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+</head>
+<body>
+<div class="container mt-5">
+  <div class="verification-popup p-4 border rounded bg-light">
+    <h2 class="mb-4">Verification</h2>
+    <form th:action="@{/users/verify-dob}" method="post">
+      <!-- DOB Input -->
+      <div class="mb-3">
+        <label for="dob" class="form-label">Date of Birth</label>
+        <input type="date" class="form-control" id="dob" name="dob" required>
+        <div class="text-danger" th:if="${dobError}" th:text="${dobError}"></div>
+      </div>
+
+      <!-- Captcha Display -->
+      <div class="mb-3">
+        <label class="form-label">Captcha: <strong>123456</strong></label>
+        <input type="hidden" name="captchaGenerated" value="123456">
+      </div>
+
+      <!-- Captcha Input -->
+      <div class="mb-3">
+        <label for="captcha" class="form-label">Enter Captcha</label>
+        <input type="text" class="form-control" id="captcha" name="captcha" required>
+        <div class="text-danger" th:if="${captchaError}" th:text="${captchaError}"></div>
+      </div>
+
+      <button type="submit" class="btn btn-primary">Verify</button>
+    </form>
+
+    <!-- Result Message -->
+    <div th:if="${resultMessage != null}" class="alert mt-4" th:classappend="${resultMessage.code == '200'} ? 'alert-success' : 'alert-danger'">
+      <strong th:text="${resultMessage.status}"></strong>: <span th:text="${resultMessage.message}"></span>
+    </div>
+  </div>
+</div>
+</body>
+</html>

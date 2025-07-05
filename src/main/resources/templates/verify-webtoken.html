@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title>Verify Identity</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        .auth-container {
+            max-width: 400px;
+            margin: 50px auto;
+            padding: 20px;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+            border-radius: 8px;
+        }
+        .form-group {
+            margin-bottom: 15px;
+        }
+        .captcha-container {
+            margin: 15px 0;
+            padding: 10px;
+            background-color: #f8f9fa;
+            border-radius: 4px;
+        }
+        .captcha-example {
+            font-family: 'Courier New', monospace;
+            font-size: 24px;
+            font-weight: bold;
+            letter-spacing: 3px;
+            text-align: center;
+            padding: 10px;
+            background: linear-gradient(45deg, #f3f3f3, #e0e0e0);
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            margin-bottom: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="auth-container">
+            <h2 class="text-center mb-4">Verify Your Identity</h2>
+            <form action="/verify-webtoken" method="post">
+                <div class="form-group">
+                    <input type="date" class="form-control" name="dateOfBirth" required>
+                </div>
+                <div class="form-group">
+                    <div class="captcha-container">
+                        <div class="captcha-example">123456</div>
+                        <input type="text" class="form-control" name="captcha" placeholder="Enter CAPTCHA" required>
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-primary w-100">Verify</button>
+            </form>
+            <div class="text-center mt-3">
+                <a href="/login" class="text-decoration-none">Back to Login</a>
+            </div>
+        </div>
+    </div>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html> 

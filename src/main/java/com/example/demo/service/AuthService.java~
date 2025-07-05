@@ -1,0 +1,311 @@
+package com.example.demo.service;
+
+import com.example.demo.dao.AuthDao;
+import com.example.demo.model.CaptchaRegistrationRequest;
+import com.example.demo.model.DobVerificationResult;
+import com.example.demo.model.ResponseObjects;
+import com.example.demo.model.User;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+import java.text.ParseException;
+import java.text.SimpleDateFormat;
+import java.util.Date;
+import java.util.Random;
+import com.example.demo.model.DobCaptchaRequest;
+import com.example.demo.model.UserValidator;
+
+@Service
+public class AuthService {
+
+    @Autowired
+    private AuthDao authDao;
+
+
+    private static final String DATE_PATTERN = "dd-MM-yyyy";
+    private static final SimpleDateFormat DATE_FORMAT = new SimpleDateFormat("yyyyMMddHHmmss");
+    private static final SimpleDateFormat INPUT_DATE_FORMAT = new SimpleDateFormat(DATE_PATTERN);
+    private static final Random RANDOM = new Random();
+
+    public ResponseObjects<Object> registerUser(User user) {
+        try {
+            validateRegistrationUser(user);
+            // Convert date string to Date object
+            Date dob = parseDate(user.getDob());
+            user.setDob(String.valueOf(dob));
+            user.setCreatedAt(new Date());
+            user.setUpdatedAt(new Date());
+            user.setStatus("ACTIVE");
+            return authDao.registerUser(user);
+        } catch (IllegalArgumentException e) {
+            return new ResponseObjects<>("ERROR", e.getMessage(), null, 400);
+        } catch (ParseException e) {
+            return new ResponseObjects<>("ERROR", "Invalid date format. Please use dd-MM-yyyy", null, 400);
+        } catch (Exception e) {
+            return new ResponseObjects<>("ERROR", "Registration failed", null, 500);
+        }
+    }
+
+    public ResponseObjects<Object> loginUser(User user) {
+        try {
+            validateLoginUser(user);
+            ResponseObjects<Object> response = authDao.loginUser(user);
+            if (response.getStatus().equals("SUCCESS")) {
+                String token = generateToken();
+                response.setMessage(token);
+            }
+            return response;
+        } catch (IllegalArgumentException e) {
+            return new ResponseObjects<>("ERROR", e.getMessage(), null, 400);
+        } catch (Exception e) {
+            return new ResponseObjects<>("ERROR", "Login failed", null, 500);
+        }
+    }
+
+    public ResponseObjects<Object> verifyWebToken(User user) {
+        try {
+            validateWebTokenUser(user);
+            return authDao.verifyWebToken(user);
+        } catch (IllegalArgumentException e) {
+            return new ResponseObjects<>("ERROR", e.getMessage(), null, 400);
+        } catch (Exception e) {
+            return new ResponseObjects<>("ERROR", "Token verification failed", null, 500);
+        }
+    }
+
+    public ResponseObjects<Object> generateAndSendOtp(User user) {
+        try {
+            validateOtpUser(user);
+            String otp = generateOtp();
+            user.setOtp(otp);
+            user.setRequestId(generateRequestId());
+            return authDao.generateAndSendOtp(user);
+        } catch (IllegalArgumentException e) {
+            return new ResponseObjects<>("ERROR", e.getMessage(), null, 400);
+        } catch (Exception e) {
+            return new ResponseObjects<>("ERROR", "OTP generation failed", null, 500);
+        }
+    }
+
+    public ResponseObjects<Object> verifyOtp(User user) {
+        try {
+            validateOtpVerification(user);
+            return authDao.verifyOtp(user);
+        } catch (IllegalArgumentException e) {
+            return new ResponseObjects<>("ERROR", e.getMessage(), null, 400);
+        } catch (Exception e) {
+            return new ResponseObjects<>("ERROR", "OTP verification failed", null, 500);
+        }
+    }
+
+    public ResponseObjects<Object> forgotPassword(User user) {
+        try {
+            validateForgotPassword(user);
+            ResponseObjects<Object> verifyResponse = authDao.verifyWebToken(user);
+            if (verifyResponse.getStatus().equals("SUCCESS")) {
+                User verifiedUser = (User) verifyResponse.getObject();
+                user.setRequestId(verifiedUser.getRequestId());
+                return generateAndSendOtp(user);
+            }
+            return verifyResponse;
+        } catch (IllegalArgumentException e) {
+            return new ResponseObjects<>("ERROR", e.getMessage(), null, 400);
+        } catch (Exception e) {
+            return new ResponseObjects<>("ERROR", "Password reset failed", null, 500);
+        }
+    }
+
+    public ResponseObjects<Object> resetPassword(User user) {
+        try {
+            validateResetPassword(user);
+            ResponseObjects<Object> verifyResponse = verifyOtp(user);
+            if (verifyResponse.getStatus().equals("SUCCESS")) {
+                return authDao.resetPassword(user);
+            }
+            return verifyResponse;
+        } catch (IllegalArgumentException e) {
+            return new ResponseObjects<>("ERROR", e.getMessage(), null, 400);
+        } catch (Exception e) {
+            return new ResponseObjects<>("ERROR", "Password reset failed", null, 500);
+        }
+    }
+
+    public ResponseObjects<Object> logout() {
+        try {
+            return new ResponseObjects<>("SUCCESS", "Logged out successfully", null, 200);
+        } catch (Exception e) {
+            return new ResponseObjects<>("ERROR", "Logout failed", null, 500);
+        }
+    }
+
+    public ResponseObjects<Object> getProfile(User user) {
+        try {
+            return authDao.getProfile(user);
+        } catch (Exception e) {
+            return new ResponseObjects<>("ERROR", "Failed to get profile", null, 500);
+        }
+    }
+
+    public ResponseObjects<Object> updateProfile(User user) {
+        try {
+            validateProfileUpdate(user);
+            user.setUpdatedAt(new Date());
+            return authDao.updateProfile(user);
+        } catch (IllegalArgumentException e) {
+            return new ResponseObjects<>("ERROR", e.getMessage(), null, 400);
+        } catch (Exception e) {
+            return new ResponseObjects<>("ERROR", "Profile update failed", null, 500);
+        }
+    }
+
+    public ResponseObjects<Object> changePassword(User user) {
+        try {
+            validatePasswordChange(user);
+            return authDao.changePassword(user);
+        } catch (IllegalArgumentException e) {
+            return new ResponseObjects<>("ERROR", e.getMessage(), null, 400);
+        } catch (Exception e) {
+            return new ResponseObjects<>("ERROR", "Password change failed", null, 500);
+        }
+    }
+
+    private void validateRegistrationUser(User user) {
+        if (user == null) throw new IllegalArgumentException("User data is required");
+        UserValidator.validateName(user.getName());
+        UserValidator.validateEmail(user.getEmail());
+        UserValidator.validatePhone(user.getPhone());
+        UserValidator.validatePassword(user.getPassword());
+        
+        if (user.getDob() == null) 
+            throw new IllegalArgumentException("Date of birth is required");
+    }
+
+    private void validateLoginUser(User user) {
+        if (user == null) throw new IllegalArgumentException("User data is required");
+        UserValidator.validateEmail(user.getEmail());
+        if (user.getPassword() == null || user.getPassword().trim().isEmpty()) 
+            throw new IllegalArgumentException("Password is required");
+    }
+
+    private void validateWebTokenUser(User user) {
+        if (user == null) throw new IllegalArgumentException("User data is required");
+        UserValidator.validateEmail(user.getEmail());
+        UserValidator.validatePhone(user.getPhone());
+    }
+
+    private void validateOtpUser(User user) {
+        if (user == null) throw new IllegalArgumentException("User data is required");
+        UserValidator.validateRequestId(user.getRequestId());
+    }
+
+    private void validateOtpVerification(User user) {
+        if (user == null) throw new IllegalArgumentException("User data is required");
+        UserValidator.validateRequestId(user.getRequestId());
+        UserValidator.validateOtp(user.getOtp());
+    }
+
+    private void validateForgotPassword(User user) {
+        if (user == null) throw new IllegalArgumentException("User data is required");
+        UserValidator.validateEmail(user.getEmail());
+        UserValidator.validatePhone(user.getPhone());
+    }
+
+    private void validateResetPassword(User user) {
+        if (user == null) throw new IllegalArgumentException("User data is required");
+        UserValidator.validateRequestId(user.getRequestId());
+        UserValidator.validatePassword(user.getPassword());
+    }
+
+    private void validateProfileUpdate(User user) {
+        if (user == null) throw new IllegalArgumentException("User data is required");
+        UserValidator.validateName(user.getName());
+        UserValidator.validatePhone(user.getPhone());
+        if (user.getDob() == null) 
+            throw new IllegalArgumentException("Date of birth is required");
+    }
+
+    private void validatePasswordChange(User user) {
+        if (user == null) throw new IllegalArgumentException("User data is required");
+
+    }
+
+    private String generateRequestId() {
+        return DATE_FORMAT.format(new Date()) + String.format("%04d", RANDOM.nextInt(10000));
+    }
+
+    private String generateOtp() {
+        return String.format("%06d", RANDOM.nextInt(1000000));
+    }
+
+    private String generateToken() {
+        return DATE_FORMAT.format(new Date()) + String.format("%08d", RANDOM.nextInt(100000000));
+    }
+
+    private Date parseDate(String dateStr) throws ParseException {
+        if (dateStr == null || dateStr.trim().isEmpty()) {
+            throw new IllegalArgumentException("Date is required");
+        }
+        try {
+            return INPUT_DATE_FORMAT.parse(dateStr);
+        } catch (ParseException e) {
+            throw new ParseException("Invalid date format. Please use dd-MM-yyyy", 0);
+        }
+    }
+
+
+    /*
+    form register by captcha and dob 
+     * 
+     */
+    
+    @Autowired
+    private CaptchaService captchaService;
+    
+    /**
+     * Register user with captcha and DOB verification
+     * @param request DobCaptchaRequest containing all verification data
+     * @return ResponseObjects with verification result
+     */
+    public ResponseObjects<Object> verifyRegistrationWithDobAndCaptcha(DobCaptchaRequest request) {
+        try {
+            // Step 1: Validate input parameters
+            validateDobCaptchaRequest(request);
+            
+            // Step 2: Validate DOB using stored procedure
+            ResponseObjects<Object> dobResult = authDao.verifyDobByUserId(request.getUserId(), request.getDob());
+            
+            if (!"SUCCESS".equals(dobResult.getStatus())) {
+                return new ResponseObjects<>(dobResult.getMessage(), 400, "ERROR", null);
+            }
+            
+            // Step 3: Validate CAPTCHA
+            boolean isCaptchaValid = captchaService.validateCaptcha(request.getCaptchaSessionId(), request.getCaptchaText());
+            if (!isCaptchaValid) {
+                return new ResponseObjects<>("Invalid CAPTCHA. Please try again.", 400, "ERROR", null);
+            }
+
+            // Step 4: Both validations passed - return success
+            return new ResponseObjects<>("DOB and CAPTCHA verification successful", 200, "SUCCESS", dobResult.getObject());
+
+        } catch (IllegalArgumentException e) {
+            return new ResponseObjects<>(e.getMessage(), 400, "ERROR", null);
+        } catch (Exception e) {
+            return new ResponseObjects<>("System error during verification: " + e.getMessage(), 500, "ERROR", null);
+        }
+    }
+    
+    /**
+     * Validate DOB and CAPTCHA request parameters
+     * @param request DobCaptchaRequest to validate
+     * @throws IllegalArgumentException if validation fails
+     */
+    private void validateDobCaptchaRequest(DobCaptchaRequest request) {
+        if (request == null) {
+            throw new IllegalArgumentException("Request data is required");
+        }
+        
+        UserValidator.validateUserId(request.getUserId());
+        UserValidator.validateDobForVerification(request.getDob());
+        UserValidator.validateCaptchaData(request.getCaptchaText(), request.getCaptchaSessionId());
+    }
+
+}

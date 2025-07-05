@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title>User Registration</title>
+    <style>
+        body { font-family: Arial; max-width: 500px; margin: auto; padding: 20px; }
+        .form-group { margin-bottom: 15px; }
+        label { font-weight: bold; display: block; margin-bottom: 5px; }
+        input, button { width: 100%; padding: 8px; margin-top: 5px; box-sizing: border-box; }
+        .error-message { color: #a94442; font-size: 0.9em; }
+        button { background: #4CAF50; color: white; border: none; cursor: pointer; }
+        button:hover { background: #45a049; }
+    </style>
+</head>
+<body>
+<h2>User Registration</h2>
+<form th:action="@{/users/save}" th:object="${user}" method="post" id="userForm">
+    <div class="form-group">
+        <label for="name">Name:</label>
+        <input type="text" th:field="*{name}" required minlength="2" maxlength="50" />
+        <div th:if="${#fields.hasErrors('name')}" th:errors="*{name}" class="error-message"></div>
+    </div>
+
+    <div class="form-group">
+        <label for="dob">Date of Birth:</label>
+        <input type="date" id="dob" name="dob" th:value="*{dob}" required />
+        <div th:if="${#fields.hasErrors('dob')}" th:errors="*{dob}" class="error-message"></div>
+    </div>
+
+    <button type="submit">Save User</button>
+</form>
+
+<div th:if="${message}" th:text="${message}" style="color:green; margin-top:10px;"></div>
+<div th:if="${error}" th:text="${error}" style="color:red; margin-top:10px;"></div>
+
+<script>
+    document.getElementById("userForm").addEventListener("submit", function(e) {
+        const dobInput = document.getElementById("dob");
+        const isoDate = dobInput.value;
+        if (!isoDate) return;
+
+        const [y, m, d] = isoDate.split("-");
+        const formatted = `${d}-${m}-${y}`;
+        const dob = new Date(`${y}-${m}-${d}`);
+        const today = new Date();
+        dobInput.value = formatted; // Format for backend
+    });
+</script>
+</body>
+</html>

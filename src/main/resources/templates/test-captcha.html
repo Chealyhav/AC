@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test Captcha</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        .captcha-container {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin: 20px 0;
+        }
+        .captcha-image {
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            background-color: #f8f9fa;
+        }
+        .refresh-btn {
+            background: none;
+            border: none;
+            font-size: 20px;
+            cursor: pointer;
+            color: #007bff;
+            transition: color 0.3s ease;
+        }
+        .refresh-btn:hover {
+            color: #0056b3;
+        }
+        .loading {
+            opacity: 0.6;
+            pointer-events: none;
+        }
+        .result-container {
+            min-height: 60px;
+        }
+        .error-message {
+            color: #dc3545;
+            font-size: 0.875rem;
+            margin-top: 0.25rem;
+        }
+        .form-section {
+            margin-bottom: 1.5rem;
+        }
+        .help-text {
+            font-size: 0.875rem;
+            color: #6c757d;
+            margin-top: 0.25rem;
+        }
+    </style>
+</head>
+<body class="bg-light">
+    <div class="container mt-5">
+        <div class="row justify-content-center">
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="text-center">Captcha Test</h3>
+                        <p class="text-center text-muted mb-0">Test DOB verification with User ID: 323</p>
+                    </div>
+                    
+                    <div class="card-body">
+                        <!-- Error Alert -->
+                        <div th:if="${error}" class="alert alert-danger alert-dismissible fade show" role="alert">
+                            <span th:text="${error}"></span>
+                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        </div>
+
+                        <form id="captchaForm" novalidate>
+                            <!-- User ID Section (Hidden) -->
+                            <div class="form-section d-none">
+                                <label for="userId" class="form-label">User ID:</label>
+                                <input type="number" class="form-control" id="userId" name="userId" required min="1" value="323">
+                                <div class="invalid-feedback">Please enter a valid user ID.</div>
+                            </div>
+                            
+                            <!-- Date of Birth Section -->
+                            <div class="form-section">
+                                <label for="dob" class="form-label">Date of Birth:</label>
+                                <input type="date" class="form-control" id="dob" name="dob" required>
+                                <div class="invalid-feedback">Please select a valid date of birth.</div>
+                                <div class="help-text">Format: YYYY-MM-DD (will be converted to DD/MM/YYYY for database)</div>
+                            </div>
+                            
+                            <!-- CAPTCHA Section -->
+                            <div class="form-section">
+                                <label class="form-label">CAPTCHA Verification:</label>
+                                <div class="captcha-container">
+                                    <input type="hidden" id="captchaSessionId" name="captchaSessionId" th:value="${sessionId}">
+                                    <img id="captchaImage" th:src="${image}" class="captcha-image" alt="Captcha" style="width: 200px; height: 50px;">
+                                    <button type="button" class="refresh-btn" onclick="refreshCaptcha()" title="Refresh CAPTCHA">
+                                        <i class="fas fa-sync-alt">🔄</i>
+                                    </button>
+                                </div>
+                                <div class="help-text">Click the refresh button if you can't read the text clearly</div>
+                            </div>
+                            
+                            <!-- CAPTCHA Input Section -->
+                            <div class="form-section">
+                                <label for="captchaInput" class="form-label">Enter CAPTCHA:</label>
+                                <input type="text" class="form-control" id="captchaInput" name="captchaInput" 
+                                       placeholder="Enter the text you see" required maxlength="10">
+                                <div class="invalid-feedback">Please enter the CAPTCHA text.</div>
+                            </div>
+                            
+                            <!-- Submit Button -->
+                            <div class="form-section">
+                                <button type="submit" class="btn btn-primary w-100" id="submitBtn">
+                                    <span class="spinner-border spinner-border-sm d-none" role="status" aria-hidden="true"></span>
+                                    <span class="btn-text">Submit Verification</span>
+                                </button>
+                            </div>
+                        </form>
+                        
+                        <!-- Result Container -->
+                        <div id="result" class="result-container mt-3"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // ==================== GLOBAL VARIABLES ====================
+        let isLoading = false;
+        let currentSessionId = null;
+        
+        // ==================== INITIALIZATION ====================
+        
+        document.addEventListener('DOMContentLoaded', function() {
+            initializePage();
+        });
+        
+        function initializePage() {
+            setupFormValidation();
+            setupEventListeners();
+            currentSessionId = document.getElementById('captchaSessionId').value;
+        }
+        
+        // ==================== FORM SETUP ====================
+        
+        function setupFormValidation() {
+            const form = document.getElementById('captchaForm');
+            form.addEventListener('submit', handleFormSubmit);
+        }
+        
+        function setupEventListeners() {
+            // Add input event listeners for real-time validation
+            const inputs = document.querySelectorAll('#captchaForm input[required]');
+            inputs.forEach(input => {
+                input.addEventListener('input', validateField);
+                input.addEventListener('blur', validateField);
+            });
+        }
+        
+        // ==================== FORM HANDLING ====================
+        
+        function handleFormSubmit(e) {
+            e.preventDefault();
+            
+            if (validateForm()) {
+                submitVerification();
+            } else {
+                showFormErrors();
+            }
+        }
+        
+        function validateForm() {
+            const form = document.getElementById('captchaForm');
+            return form.checkValidity();
+        }
+        
+        function validateField(e) {
+            const field = e.target;
+            const isValid = field.checkValidity();
+            
+            if (isValid) {
+                field.classList.remove('is-invalid');
+                field.classList.add('is-valid');
+            } else {
+                field.classList.remove('is-valid');
+                field.classList.add('is-invalid');
+            }
+        }
+        
+        function showFormErrors() {
+            const form = document.getElementById('captchaForm');
+            form.classList.add('was-validated');
+        }
+        
+        // ==================== CAPTCHA MANAGEMENT ====================
+        
+        async function refreshCaptcha() {
+            if (isLoading) return;
+            
+            try {
+                setLoading(true);
+                
+                const response = await fetch('/auth/generate-captcha', {
+                    method: 'GET',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    }
+                });
+                
+                if (!response.ok) {
+                    throw new Error('Failed to generate new CAPTCHA');
+                }
+                
+                const captchaData = await response.json();
+                updateCaptchaDisplay(captchaData);
+                
+            } catch (error) {
+                console.error('Error refreshing CAPTCHA:', error);
+                showResult('Failed to refresh CAPTCHA. Please try again.', 'error');
+            } finally {
+                setLoading(false);
+            }
+        }
+        
+        function updateCaptchaDisplay(captchaData) {
+            const captchaImage = document.getElementById('captchaImage');
+            const sessionIdInput = document.getElementById('captchaSessionId');
+            
+            captchaImage.src = captchaData.captchaImage;
+            sessionIdInput.value = captchaData.sessionId;
+            currentSessionId = captchaData.sessionId;
+            
+            // Clear the CAPTCHA input field
+            document.getElementById('captchaInput').value = '';
+            
+            console.log('CAPTCHA refreshed - Session ID:', captchaData.sessionId);
+        }
+        
+        // ==================== VERIFICATION SUBMISSION ====================
+        
+        async function submitVerification() {
+            if (isLoading) return;
+            
+            const formData = collectFormData();
+            
+            if (!validateFormData(formData)) {
+                return;
+            }
+            
+            setLoading(true);
+            
+            try {
+                const response = await fetch('/auth/verify-dob-captcha', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(formData)
+                });
+                
+                const data = await response.json();
+                handleVerificationResponse(data);
+                
+            } catch (error) {
+                console.error('Error during verification:', error);
+                showResult('Network error during verification. Please try again.', 'error');
+            } finally {
+                setLoading(false);
+            }
+        }
+        
+        function collectFormData() {
+            return {
+                userId: 323,
+                dob: document.getElementById('dob').value,
+                captchaText: document.getElementById('captchaInput').value.trim(),
+                captchaSessionId: document.getElementById('captchaSessionId').value
+            };
+        }
+        
+        function validateFormData(data) {
+            if (!data.dob) {
+                showResult('Please select a date of birth.', 'warning');
+                return false;
+            }
+            
+            if (!data.captchaText) {
+                showResult('Please enter the CAPTCHA text.', 'warning');
+                return false;
+            }
+            
+            if (!data.captchaSessionId) {
+                showResult('CAPTCHA session not available. Please refresh the page.', 'error');
+                return false;
+            }
+            
+            return true;
+        }
+        
+        function handleVerificationResponse(data) {
+            console.log('Verification response:', data);
+            
+            if (data.status === 'SUCCESS') {
+                showResult(`✅ ${data.message}`, 'success');
+                // Optionally refresh CAPTCHA after successful verification
+                setTimeout(() => refreshCaptcha(), 2000);
+            } else {
+                showResult(`❌ ${data.message}`, 'error');
+                // Refresh CAPTCHA on failure
+                setTimeout(() => refreshCaptcha(), 1000);
+            }
+        }
+        
+        // ==================== UI UTILITIES ====================
+        
+        function setLoading(loading) {
+            isLoading = loading;
+            const submitBtn = document.getElementById('submitBtn');
+            const spinner = submitBtn.querySelector('.spinner-border');
+            const btnText = submitBtn.querySelector('.btn-text');
+            
+            if (loading) {
+                submitBtn.disabled = true;
+                spinner.classList.remove('d-none');
+                btnText.textContent = 'Verifying...';
+                document.getElementById('captchaForm').classList.add('loading');
+            } else {
+                submitBtn.disabled = false;
+                spinner.classList.add('d-none');
+                btnText.textContent = 'Submit Verification';
+                document.getElementById('captchaForm').classList.remove('loading');
+            }
+        }
+        
+        function showResult(message, type) {
+            const resultDiv = document.getElementById('result');
+            const alertClass = getAlertClass(type);
+            
+            resultDiv.innerHTML = `
+                <div class="alert ${alertClass} alert-dismissible fade show" role="alert">
+                    ${message}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            `;
+        }
+        
+        function getAlertClass(type) {
+            switch (type) {
+                case 'success': return 'alert-success';
+                case 'error': return 'alert-danger';
+                case 'warning': return 'alert-warning';
+                default: return 'alert-info';
+            }
+        }
+    </script>
+</body>
+</html> 

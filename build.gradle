@@ -1,19 +1,19 @@
 plugins {
   id 'java'
   id 'war'
-  id 'org.springframework.boot' version '3.4.4'
-  id 'io.spring.dependency-management' version '1.1.7'
+  id 'org.springframework.boot' version '3.2.3'
+  id 'io.spring.dependency-management' version '1.1.4'
 }
 
 group = 'com.example'
 version = '0.0.1-SNAPSHOT'
+sourceCompatibility = '17'
 
-java {
-	toolchain {
-		languageVersion = JavaLanguageVersion.of(21)
+configurations {
+	compileOnly {
+		extendsFrom annotationProcessor
 	}
 }
-
 
 //tasks.withType(JavaCompile) {
 //    options.compilerArgs << '-parameters'
@@ -26,13 +26,19 @@ repositories {
 dependencies {
 	// Spring Boot
 	implementation 'org.springframework.boot:spring-boot-starter-web'
+	implementation 'org.springframework.boot:spring-boot-starter-mail'
 	implementation 'org.springframework.boot:spring-boot-starter-jdbc'
+	implementation 'org.springframework.boot:spring-boot-starter-validation'
 	// Database
-	implementation 'mysql:mysql-connector-java:8.0.28'
+	runtimeOnly 'com.mysql:mysql-connector-j'
 	// JSP
-	implementation 'org.apache.tomcat.embed:tomcat-embed-jasper'
-	implementation 'jakarta.servlet.jsp.jstl:jakarta.servlet.jsp.jstl-api'
-	implementation 'org.glassfish.web:jakarta.servlet.jsp.jstl'
+//	implementation 'org.apache.tomcat.embed:tomcat-embed-jasper'
+//	implementation 'jakarta.servlet.jsp.jstl:jakarta.servlet.jsp.jstl-api'
+//	implementation 'org.glassfish.web:jakarta.servlet.jsp.jstl'
+
+	//use thymeleaf
+	implementation 'org.springframework.boot:spring-boot-starter-thymeleaf'
+	implementation 'nz.net.ultraq.thymeleaf:thymeleaf-layout-dialect:3.1.0'
 	// Development
 	developmentOnly 'org.springframework.boot:spring-boot-devtools'
 	//testing
@@ -41,14 +47,17 @@ dependencies {
 	implementation 'org.slf4j:slf4j-api:2.0.3'
 	implementation 'org.springframework.boot:spring-boot-starter-logging'
 	
-
+	// Lombok
+	compileOnly 'org.projectlombok:lombok'
+	annotationProcessor 'org.projectlombok:lombok'
+	
+	// Kaptcha for captcha generation
+	implementation 'com.github.penggle:kaptcha:2.3.2'
 }
 
 tasks.named('test') {
 	useJUnitPlatform()
 }
-
-
 
 bootWar {
 	archiveFileName = 'AC.war'

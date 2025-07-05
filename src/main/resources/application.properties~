@@ -1,0 +1,17 @@
+spring.application.name=AC-T1
+logging.level.root=ERROR
+logging.level.org.springframework.web=DEBUG
+logging.level.org.hibernate.SQL=DEBUG
+logging.level.org.hibernate.type.descriptor.sql.BasicBinder=TRACE
+logging.level.com.yourpackage=DEBUG
+
+spring.profiles.active=dev
+debug=true
+spring.thymeleaf.cache=false
+spring.thymeleaf.prefix=classpath:/templates/
+spring.thymeleaf.suffix=.html
+spring.thymeleaf.mode=HTML
+spring.thymeleaf.encoding=UTF-8
+spring.thymeleaf.servlet.content-type=text/html
+spring.thymeleaf.servlet.cache=false
+spring.thymeleaf.servlet.check-template=false
