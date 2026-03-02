@@ -1,0 +1,238 @@
+package com.example.test.service;
+
+import java.text.DateFormat;
+import java.text.SimpleDateFormat;
+import java.util.Date;
+import java.util.List;
+import java.util.Map;
+
+import javax.servlet.http.HttpServletRequest;
+import javax.servlet.http.HttpServletResponse;
+
+import org.apache.poi.ss.usermodel.BorderStyle;
+import org.apache.poi.ss.usermodel.Cell;
+import org.apache.poi.ss.usermodel.CellStyle;
+import org.apache.poi.ss.usermodel.FillPatternType;
+import org.apache.poi.ss.usermodel.Font;
+import org.apache.poi.ss.usermodel.HorizontalAlignment;
+import org.apache.poi.ss.usermodel.IndexedColors;
+import org.apache.poi.ss.usermodel.Row;
+import org.apache.poi.ss.usermodel.Sheet;
+import org.apache.poi.ss.usermodel.VerticalAlignment;
+import org.apache.poi.ss.usermodel.Workbook;
+import org.apache.poi.ss.util.CellRangeAddress;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.web.servlet.view.document.AbstractXlsxView;
+
+import com.acledabank.internetbank.model.Report;
+import com.acledabank.internetbank.model.ReportData;
+import com.acledabank.internetbank.model.ReportFilter;
+import com.acledabank.internetbank.model.ReportFilterData;
+import com.acledabank.internetbank.model.ReportTable;
+import com.acledabank.internetbank.model.ReportTableColumn;
+
+public class ReportExcelBuilderService extends AbstractXlsxView{
+  
+  Logger logger = LoggerFactory.getLogger(ReportExcelBuilderService.class);
+
+  @Override
+  protected void buildExcelDocument(Map<String, Object> model, Workbook workbook, HttpServletRequest request, HttpServletResponse response) {
+    // --- GET Model Data
+    ReportData data = (ReportData) model.get("data");
+    
+    Report info = data.getReportInfo();
+    ReportTable table = data.getTable();
+    
+    String reportName = info.getName();
+    
+    List<ReportFilter> filters = data.getFilter();
+    
+    // --- Report Generator
+    Sheet sheet = workbook.createSheet(reportName);
+
+    setReportInfo(workbook, sheet, reportName, filters, table.getColumns().size(), table.getRows().size());
+    setReportHeader(workbook, sheet, table.getColumns()); 
+    setReportData(workbook, sheet, table.getRows());
+    download(request, response, reportName, workbook);
+  }
+  
+  private void setReportInfo(Workbook workbook, Sheet sheet, String reportName, List<ReportFilter> filters, int totalColumn, int totalRow) {
+    // --- Bank Name
+    CellStyle bankNameStyle = workbook.createCellStyle();
+    Font bankNameFont = workbook.createFont();
+    bankNameFont.setFontName("Baskerville Old Face");
+    bankNameFont.setFontHeightInPoints((short) 12);
+    bankNameFont.setBold(true);
+    bankNameStyle.setAlignment(HorizontalAlignment.LEFT);
+    bankNameFont.setColor(IndexedColors.ROYAL_BLUE.getIndex());
+    bankNameStyle.setFont(bankNameFont);
+    Row row = sheet.createRow(0);
+    Cell bankNameCell = row.createCell(0);
+    bankNameCell.setCellValue("ACLEDA Bank Plc.");
+    bankNameCell.setCellStyle(bankNameStyle);
+    
+    // when there is only one selected column, add 1 to be able to export 
+    if(totalColumn == 1) {
+      totalColumn += 1;
+    }
+    
+    CellRangeAddress cellRangeAddressBankName = new CellRangeAddress(0, 0, 0, totalColumn-1);
+    sheet.addMergedRegion(cellRangeAddressBankName);
+    
+    // --- Report Name
+    CellStyle rptNameStyle = workbook.createCellStyle();
+    Font rptNameFont = workbook.createFont();
+    rptNameFont.setFontName("Baskerville Old Face");
+    rptNameFont.setFontHeightInPoints((short) 10);
+    rptNameFont.setBold(true);
+    rptNameStyle.setAlignment(HorizontalAlignment.CENTER);
+    rptNameFont.setColor(IndexedColors.ROYAL_BLUE.getIndex());
+    rptNameStyle.setFont(rptNameFont);
+    row = sheet.createRow(2);
+    Cell rptNameCell = row.createCell(0);
+    rptNameCell.setCellValue("Internet Banking "+reportName);
+    rptNameCell.setCellStyle(rptNameStyle);
+    
+    
+    CellRangeAddress cellRangeAddressReportName = new CellRangeAddress(2, 2, 0, totalColumn-1);
+    sheet.addMergedRegion(cellRangeAddressReportName);
+    
+    CellStyle fromDateStyle = workbook.createCellStyle();
+
+    Font fromDateFont = workbook.createFont();
+    fromDateFont.setFontName("Baskerville Old Face");
+    fromDateFont.setBold(true);
+    fromDateStyle.setAlignment(HorizontalAlignment.CENTER);
+    fromDateFont.setFontHeightInPoints((short) 10);
+    fromDateFont.setColor(IndexedColors.ROYAL_BLUE.getIndex());
+    fromDateStyle.setFont(fromDateFont);
+
+    row  = sheet.createRow(3);
+    Cell fromDateCell = row.createCell(0);
+
+    String filterCellValue = "";
+
+    int filterIndex = 0;
+    for(ReportFilter filter : filters) {
+
+
+      if (filterIndex > 0) filterCellValue = filterCellValue + ", ";
+
+      if ("SELECT".equals(filter.getType())) {
+
+        if (filter.getDataSource() != null && filter.getDataSource().size() > 0) {
+
+          ReportFilterData filterData = filter.getDataSource().stream().filter(data -> data.getFilterName().equals(filter.getName())).findFirst().get();
+
+          filterCellValue = filterCellValue + filter.getLabelEN() +": "+ filterData.getText();
+
+        } else {
+          filterCellValue = filterCellValue + filter.getLabelEN() +": ";
+        }
+      } else {
+        filterCellValue = filterCellValue + filter.getLabelEN() +": "+ filter.getValue();
+      }
+
+      filterIndex += 1;
+    }
+
+    fromDateCell.setCellValue(filterCellValue);
+    fromDateCell.setCellStyle(fromDateStyle);
+
+    CellRangeAddress cellRangeAddressFromDate = new CellRangeAddress(3, 3, 0, totalColumn-1);
+    sheet.addMergedRegion(cellRangeAddressFromDate);
+  }
+
+  private void setReportHeader(Workbook workbook, Sheet sheet, List<ReportTableColumn> columns) {
+    if(columns != null) {
+      Font headerFontNew = workbook.createFont();
+      headerFontNew.setFontHeightInPoints((short) 9);
+      headerFontNew.setColor(IndexedColors.BLACK.getIndex());
+      headerFontNew.setBold(true);
+
+      CellStyle headerStyle = workbook.createCellStyle();
+      headerStyle.setAlignment(HorizontalAlignment.LEFT);
+      headerStyle.setFillForegroundColor(IndexedColors.WHITE.getIndex());
+      headerStyle.setFillPattern(FillPatternType.SOLID_FOREGROUND);
+      headerStyle.setBorderTop(BorderStyle.THIN);
+      headerStyle.setTopBorderColor(IndexedColors.BLACK.getIndex());
+      headerStyle.setBorderBottom(BorderStyle.THIN);
+      headerStyle.setBottomBorderColor(IndexedColors.BLACK.getIndex());
+      headerStyle.setBorderLeft(BorderStyle.THIN);
+      headerStyle.setLeftBorderColor(IndexedColors.BLACK.getIndex());
+      headerStyle.setBorderRight(BorderStyle.THIN);
+      headerStyle.setRightBorderColor(IndexedColors.BLACK.getIndex());
+      headerStyle.setFont(headerFontNew);
+
+      Row headerRow = sheet.createRow(5);
+      int cellIndex = 0;
+      for(int index=0; index<columns.size(); index++) {
+        // --- AutoWidth Column One Onward
+        if(cellIndex > 0) {
+          sheet.setColumnWidth(cellIndex,18*256);
+        }else {
+          sheet.setColumnWidth(cellIndex,6*256);
+        }
+        // --- Report Header
+        Cell headerCell = headerRow.createCell(cellIndex);
+        headerCell.setCellValue(columns.get(index).getNameEN());
+        headerCell.setCellStyle(headerStyle);
+
+
+        cellIndex += 1;
+      }
+    }
+  }
+
+  private void setReportData(Workbook workbook, Sheet sheet, List<List<String>> rows) {
+
+    Font dataFont = workbook.createFont();
+    dataFont.setFontHeightInPoints((short) 9);
+
+    int rownum = 6;
+
+    CellStyle dataStyle = workbook.createCellStyle();
+    dataStyle.setBorderTop(BorderStyle.THIN);
+    dataStyle.setTopBorderColor(IndexedColors.BLACK.getIndex());
+    dataStyle.setBorderBottom(BorderStyle.THIN);
+    dataStyle.setBottomBorderColor(IndexedColors.BLACK.getIndex());
+    dataStyle.setBorderLeft(BorderStyle.THIN);
+    dataStyle.setLeftBorderColor(IndexedColors.BLACK.getIndex());
+    dataStyle.setBorderRight(BorderStyle.THIN);
+    dataStyle.setRightBorderColor(IndexedColors.BLACK.getIndex());
+    dataStyle.setVerticalAlignment(VerticalAlignment.CENTER);
+    dataStyle.setAlignment(HorizontalAlignment.LEFT);
+    dataStyle.setFont(dataFont);
+
+    for (int i = 0; i < rows.size(); i ++) {
+      Row row = sheet.createRow(rownum++);
+      for (int j = 0; j < rows.get(i).size(); j++) {
+        Cell cell = row.createCell(j);
+        String cellValue = rows.get(i).get(j);
+        cell.setCellValue(cellValue);
+        cell.setCellStyle(dataStyle);
+      }
+    }
+  }
+
+  private void download(HttpServletRequest request, HttpServletResponse response, String reportName, Workbook workbook) {
+
+    // --- Get Current Date
+    Date currentDate = new Date();
+    DateFormat dateFormat = new SimpleDateFormat("yyyy-MM-dd");
+    String strCurrentDate = dateFormat.format(currentDate);
+
+    // --- Build The File Name
+    StringBuilder fileName = new StringBuilder();
+    reportName = reportName.replaceAll(" ","_");
+    strCurrentDate = strCurrentDate.replaceAll(" ","_");
+    fileName.append(reportName);
+    fileName.append("_");
+    fileName.append(strCurrentDate);
+    fileName.append(".xlsx");
+
+    response.setHeader("Content-Disposition", "attachment; filename=\"" + fileName  + "\"");
+  }
+
+}
