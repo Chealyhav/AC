@@ -1,0 +1,849 @@
+<!doctype html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Account Statement | Lao Bank</title>
+    <link
+      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css"
+      rel="stylesheet"
+    />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css"
+      rel="stylesheet"
+    />
+    <style>
+      /* ── Design tokens ───────────────────────────────────────────────── */
+      :root {
+        --navy: #1a3c6e;
+        --navy2: #2a5298;
+        --gold: #cc9900;
+        --red: #b91c1c;
+        --green: #15803d;
+        --bg: #f0f4f8;
+        --card: #ffffff;
+        --text: #1e293b;
+        --muted: #64748b;
+        --border: #e2e8f0;
+      }
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      body {
+        font-family: "Inter", sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        min-height: 100vh;
+      }
+
+      /* ── Navbar ── */
+      .topbar {
+        background: linear-gradient(135deg, var(--navy) 0%, var(--navy2) 100%);
+        padding: 0.75rem 2rem;
+        box-shadow: 0 2px 12px rgba(0, 0, 0, 0.25);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+      .topbar-left {
+        display: flex;
+        align-items: center;
+        gap: 0.85rem;
+      }
+      .bank-logo-nav {
+        height: 40px;
+        border-radius: 6px;
+      }
+      .bank-name {
+        font-size: 1.05rem;
+        font-weight: 700;
+        color: #fff;
+      }
+      .bank-sub {
+        font-size: 0.72rem;
+        color: rgba(255, 255, 255, 0.7);
+      }
+      .nav-badge {
+        background: var(--gold);
+        color: #fff;
+        font-size: 0.63rem;
+        font-weight: 700;
+        padding: 3px 10px;
+        border-radius: 20px;
+        letter-spacing: 0.5px;
+      }
+      .nav-link-lite {
+        color: rgba(255, 255, 255, 0.75);
+        font-size: 0.8rem;
+        text-decoration: none;
+        transition: color 0.2s;
+      }
+      .nav-link-lite:hover {
+        color: #fff;
+      }
+
+      /* ── Page wrapper ── */
+      .page {
+        padding: 2rem 2rem 3rem;
+      }
+
+      /* ── Card ── */
+      .card {
+        background: var(--card);
+        border-radius: 14px;
+        box-shadow: 0 1px 8px rgba(0, 0, 0, 0.08);
+        border: 1px solid var(--border);
+        overflow: hidden;
+      }
+      .card-head {
+        display: flex;
+        align-items: center;
+        gap: 0.6rem;
+        padding: 0.9rem 1.4rem;
+        border-bottom: 1px solid var(--border);
+        background: #fafbfc;
+      }
+      .icon-box {
+        width: 32px;
+        height: 32px;
+        border-radius: 8px;
+        background: linear-gradient(135deg, var(--navy), var(--navy2));
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #fff;
+        font-size: 0.85rem;
+      }
+      .card-title {
+        font-size: 0.88rem;
+        font-weight: 600;
+      }
+
+      /* ── Filter form ── */
+      .filter-body {
+        padding: 1.2rem 1.4rem;
+      }
+      .filter-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+        gap: 1rem 1.25rem;
+      }
+      .filter-grid label {
+        display: block;
+        font-size: 0.72rem;
+        font-weight: 600;
+        color: var(--muted);
+        margin-bottom: 0.3rem;
+        text-transform: uppercase;
+        letter-spacing: 0.4px;
+      }
+      .filter-grid input,
+      .filter-grid select {
+        width: 100%;
+        padding: 0.48rem 0.75rem;
+        border: 1.5px solid var(--border);
+        border-radius: 8px;
+        font-size: 0.84rem;
+        font-family: inherit;
+        color: var(--text);
+        background: #fff;
+        transition:
+          border-color 0.2s,
+          box-shadow 0.2s;
+      }
+      .filter-grid input:focus,
+      .filter-grid select:focus {
+        outline: none;
+        border-color: var(--navy2);
+        box-shadow: 0 0 0 3px rgba(42, 82, 152, 0.1);
+      }
+      .filter-actions {
+        display: flex;
+        gap: 0.7rem;
+        margin-top: 1.2rem;
+        flex-wrap: wrap;
+      }
+
+      /* ── Buttons ── */
+      .btn-icon {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.45rem;
+        border: none;
+        border-radius: 8px;
+        padding: 0.52rem 1.15rem;
+        font-size: 0.84rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition:
+          opacity 0.2s,
+          transform 0.15s,
+          box-shadow 0.2s;
+      }
+      .btn-icon:hover {
+        opacity: 0.9;
+        transform: translateY(-1px);
+      }
+      .btn-icon:active {
+        transform: scale(0.97);
+      }
+      .btn-navy {
+        background: linear-gradient(135deg, var(--navy), var(--navy2));
+        color: #fff;
+        box-shadow: 0 2px 8px rgba(26, 60, 110, 0.3);
+      }
+      .btn-outline {
+        background: transparent;
+        color: var(--navy);
+        border: 1.5px solid var(--navy);
+      }
+      .btn-outline:hover {
+        background: var(--navy);
+        color: #fff;
+      }
+      .btn-pdf {
+        background: linear-gradient(135deg, #b91c1c, #dc2626);
+        color: #fff;
+        box-shadow: 0 2px 8px rgba(185, 28, 28, 0.3);
+      }
+
+      /* ──────────────────────────────────────────────────────────────────
+       STATEMENT PREVIEW  (mirrors the PDF layout)
+    ────────────────────────────────────────────────────────────────── */
+      .stmt {
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        overflow: hidden;
+        margin-top: 1.6rem;
+        box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+      }
+
+      /* Bank header bar */
+      .stmt-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0.9rem 1.5rem;
+        background: #fff;
+        border-bottom: 2.5px solid var(--navy);
+      }
+      .stmt-logo {
+        height: 52px;
+      }
+      .stmt-title {
+        text-align: right;
+      }
+      .stmt-title-lao {
+        font-size: 1rem;
+        font-weight: 700;
+        color: var(--navy);
+      }
+      .stmt-title-en {
+        font-size: 0.85rem;
+        font-weight: 700;
+        color: var(--navy);
+        border-top: 1.5px solid var(--navy);
+        padding-top: 3px;
+        margin-top: 3px;
+      }
+
+      /* Account info grid */
+      .acct-info {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 0.25rem 0;
+        padding: 0.75rem 1.5rem 0.5rem;
+        background: #fff;
+        border-bottom: 1px solid var(--border);
+        font-size: 0.8rem;
+      }
+      .ai-label {
+        color: var(--navy);
+        font-weight: 600;
+      }
+      .ai-value {
+        color: var(--text);
+      }
+      .ai-full {
+        grid-column: 1/-1;
+      }
+      .ai-name {
+        text-align: center;
+        font-weight: 700;
+        font-size: 0.85rem;
+        color: var(--text);
+      }
+      .ai-addr {
+        text-align: left;
+        font-weight: 700;
+        color: var(--navy);
+        margin-top: 0.15rem;
+      }
+
+      /* Export row */
+      .stmt-actions {
+        display: flex;
+        justify-content: flex-end;
+        padding: 0.6rem 1.5rem;
+        background: #fafbfc;
+        border-bottom: 1px solid var(--border);
+      }
+
+      /* Transaction table */
+      #stmtTable {
+        overflow-x: auto;
+      }
+      table.st {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.77rem;
+        background: #fff;
+      }
+      table.st thead tr {
+        background: var(--navy);
+        color: #fff;
+      }
+      table.st thead th {
+        padding: 0.6rem 0.7rem;
+        font-weight: 600;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        text-align: center;
+        vertical-align: middle;
+        white-space: nowrap;
+        line-height: 1.3;
+      }
+      table.st thead .sub {
+        font-size: 0.62rem;
+        color: rgba(200, 220, 255, 0.9);
+        display: block;
+        font-weight: 400;
+      }
+      table.st tbody tr {
+        border-bottom: 1px solid var(--border);
+        transition: background 0.12s;
+      }
+      table.st tbody tr:nth-child(even) {
+        background: #dce8f5;
+      }
+      table.st tbody tr:hover {
+        background: #e8f0fb;
+      }
+      table.st td {
+        padding: 0.5rem 0.7rem;
+        vertical-align: middle;
+      }
+      table.st .c {
+        text-align: center;
+      }
+      table.st .r {
+        text-align: right;
+      }
+      table.st .ref {
+        color: #0066cc;
+      }
+      table.st .cr {
+        color: var(--green);
+        font-weight: 600;
+      }
+      table.st .dr {
+        color: var(--red);
+        font-weight: 600;
+      }
+      table.st .bold {
+        font-weight: 700;
+      }
+      table.st .desc-sub {
+        font-size: 0.68rem;
+        color: var(--muted);
+        display: block;
+      }
+      table.st .ob-row td {
+        background: #f1f5f9;
+        font-weight: 700;
+      }
+      table.st .end-row td {
+        background: #f1f5f9;
+        font-weight: 700;
+        border-top: 1.5px solid var(--navy);
+      }
+
+      /* PDF-style footer preview */
+      .stmt-footer {
+        background: #fff;
+        border-top: 1.5px solid var(--navy);
+        padding: 0.6rem 1.5rem;
+        font-size: 0.68rem;
+        color: #444;
+      }
+      .stmt-footer .disclaimer {
+        font-weight: 700;
+        margin-bottom: 0.2rem;
+      }
+      .stmt-footer .contact {
+        color: var(--muted);
+      }
+
+      /* ── Loading overlay ── */
+      #loadingOverlay {
+        display: none;
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.35);
+        z-index: 9999;
+        align-items: center;
+        justify-content: center;
+        flex-direction: column;
+        gap: 1rem;
+      }
+      #loadingOverlay.show {
+        display: flex;
+      }
+      .spinner {
+        width: 48px;
+        height: 48px;
+        border: 5px solid rgba(255, 255, 255, 0.3);
+        border-top-color: #fff;
+        border-radius: 50%;
+        animation: spin 0.8s linear infinite;
+      }
+      @keyframes spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+      .loading-text {
+        color: #fff;
+        font-weight: 600;
+        font-size: 0.95rem;
+      }
+
+      @media (max-width: 640px) {
+        .page {
+          padding: 1rem;
+        }
+        .filter-grid {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <!-- Loading overlay -->
+    <div id="loadingOverlay">
+      <div class="spinner"></div>
+      <div class="loading-text">Generating PDF…</div>
+    </div>
+
+    <!-- Navbar -->
+    <nav class="topbar">
+      <div class="topbar-left">
+        <img
+          src="/images/logo.png"
+          alt="Lao Bank"
+          class="bank-logo-nav"
+          onerror="
+            this.style.display = 'none';
+            document.getElementById('navBankText').style.display = 'block';
+          "
+        />
+        <div id="navBankText" style="display: none">
+          <div class="bank-name">Lao Bank Ltd.</div>
+          <div class="bank-sub">Core Banking System</div>
+        </div>
+        <div>
+          <div class="bank-name">Lao Bank Ltd.</div>
+          <div class="bank-sub">Core Banking System</div>
+        </div>
+      </div>
+      <div class="d-flex align-items-center gap-3">
+        <a href="/report" class="nav-link-lite"
+          ><i class="bi bi-table me-1"></i>Transaction Report</a
+        >
+        <span class="nav-badge">ACCOUNT STATEMENT</span>
+      </div>
+    </nav>
+
+    <!-- Page -->
+    <div class="page">
+      <!-- Page title -->
+      <div class="mb-3">
+        <h1 style="font-size: 1.35rem; font-weight: 700; color: var(--navy)">
+          <i class="bi bi-file-earmark-text me-2"></i>Account Statement
+        </h1>
+        <p style="font-size: 0.8rem; color: var(--muted); margin-top: 0.3rem">
+          Enter account details, preview the statement, then export as PDF.
+        </p>
+      </div>
+
+      <!-- Filter card -->
+      <div class="card mb-2">
+        <div class="card-head">
+          <div class="icon-box"><i class="bi bi-person-badge-fill"></i></div>
+          <span class="card-title">Account Filter</span>
+        </div>
+        <div class="filter-body">
+          <form id="filterForm">
+            <div class="filter-grid">
+              <div>
+                <label>Account Number</label>
+                <input
+                  type="text"
+                  id="accountNo"
+                  placeholder="e.g. 383092-10"
+                />
+              </div>
+              <div>
+                <label>From Date</label>
+                <input
+                  type="text"
+                  id="fromDate"
+                  value="01/02/26"
+                  placeholder="dd/MM/yy"
+                />
+              </div>
+              <div>
+                <label>To Date</label>
+                <input
+                  type="text"
+                  id="toDate"
+                  value="24/03/26"
+                  placeholder="dd/MM/yy"
+                />
+              </div>
+              <div>
+                <label>Currency</label>
+                <select id="currency">
+                  <option value="LAK">LAK – Lao Kip</option>
+                  <option value="USD">USD – US Dollar</option>
+                  <option value="THB">THB – Thai Baht</option>
+                </select>
+              </div>
+            </div>
+            <div class="filter-actions">
+              <button
+                type="button"
+                class="btn-icon btn-navy"
+                onclick="searchStatement()"
+              >
+                <i class="bi bi-search"></i> Search
+              </button>
+              <button
+                type="button"
+                class="btn-icon btn-outline"
+                onclick="resetFilter()"
+              >
+                <i class="bi bi-arrow-counterclockwise"></i> Reset
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <!-- ── Statement preview ───────────────────────────────────────────── -->
+      <div id="stmtPreview" style="display: none">
+        <div class="stmt">
+          <!-- Bank header -->
+          <div class="stmt-top">
+            <img
+              src="/images/logo.png"
+              alt="Lao Bank"
+              class="stmt-logo"
+              onerror="
+                this.outerHTML =
+                  '<div style=\'font-size:1.2rem;font-weight:700;color:var(--navy)\'>Lao Bank Ltd.</div>'
+              "
+            />
+            <div class="stmt-title">
+              <div class="stmt-title-lao">ໃບຄຶດດູກາທາງບັນຊີ</div>
+              <div class="stmt-title-en">ACCOUNT STATEMENT</div>
+            </div>
+          </div>
+
+          <!-- Account info -->
+          <div class="acct-info">
+            <div>
+              <span class="ai-label">ຊື່ບັນຊີ / Account Name :</span>
+            </div>
+            <div>
+              <span class="ai-label">ເລກບັນຊີ / Account Number :</span>
+              <span class="ai-value" id="pi_number">&nbsp;</span>
+            </div>
+
+            <div class="ai-full ai-name" id="pi_name"></div>
+
+            <div></div>
+            <div>
+              <span class="ai-label">ສະກຸນເງິນ / Currency :</span>
+              <span class="ai-value" id="pi_currency"></span>
+            </div>
+
+            <div style="grid-column: 1/-1">
+              <span class="ai-label">ທີ່ຢູ່ / Address : , ,</span>
+              &nbsp;&nbsp;&nbsp;
+              <span class="ai-label">ໄລຍະເວລາ / Statement Period :</span>
+              <span class="ai-value" id="pi_period"></span>
+            </div>
+
+            <div class="ai-full ai-addr" id="pi_addr">
+              Dongnasok tay, Sikhottabong, Vientiane Capital
+            </div>
+          </div>
+
+          <!-- Export button row -->
+          <div class="stmt-actions">
+            <button class="btn-icon btn-pdf" onclick="exportPdf()">
+              <i class="bi bi-file-earmark-pdf-fill"></i> Export PDF
+            </button>
+          </div>
+
+          <!-- Transaction table -->
+          <div id="stmtTable">
+            <table class="st">
+              <thead>
+                <tr>
+                  <th>ວັນທີ<span class="sub">POST DATE</span></th>
+                  <th>ລາຍການ<span class="sub">DESCRIPTION</span></th>
+                  <th>
+                    ອ້າງອີງທາງປະຕິບັດການ<span class="sub">TRANS. REF. NO</span>
+                  </th>
+                  <th>ວັນປະສິດທິພາບ<span class="sub">VALUE DATE</span></th>
+                  <th>
+                    ມູນຄ່າຈຳນວນເງິນຝາກຖອນ<span class="sub"
+                      >DEPOSIT/WITHDRAWAL</span
+                    >
+                  </th>
+                  <th>ຍອດຕໍ່<span class="sub">BALANCE</span></th>
+                </tr>
+              </thead>
+              <tbody id="stmtBody"></tbody>
+            </table>
+          </div>
+
+          <!-- Footer preview -->
+          <div class="stmt-footer">
+            <div class="disclaimer">
+              -This is a computer generated statement, no authorized
+              signature(s) is required. If any discrepancy please contact us
+              immediately.
+            </div>
+            <div class="contact">
+              # 415, Unit 30, Khamphengmeung Road, Thatluang Tai Village,
+              Xaysettha District, Vientiane Capital, Lao PDR.<br />
+              Tel: 856(0)21 265 847, Fax: 856(0)21 265 848, P.O. Box: 1555
+              &nbsp; E-mail: cs.xst@laobank.com.la, Website: www.laobank.com.la,
+              SWIFT Code: LAOBLALA
+            </div>
+          </div>
+        </div>
+      </div>
+      <!-- /stmtPreview -->
+    </div>
+    <!-- /page -->
+
+    <!-- Hidden PDF form -->
+    <form
+      id="pdfForm"
+      method="POST"
+      action="/account-statement/download/pdf"
+      style="display: none"
+    >
+      <input type="hidden" name="accountNo" id="pf_accountNo" />
+      <input type="hidden" name="fromDate" id="pf_fromDate" />
+      <input type="hidden" name="toDate" id="pf_toDate" />
+      <input type="hidden" name="currency" id="pf_currency" />
+    </form>
+
+    <script>
+      // ── Mock data (mirrors AccountStatementController) ────────────────────
+      const MOCK = {
+        name: "Sunanta Nititham",
+        number: "383092-10",
+        address: "Dongnasok tay, Sikhottabong, Vientiane Capital",
+      };
+
+      const TXNS = [
+        {
+          post: "04 MAR 26",
+          desc: "Cash Deposit",
+          ref: "FT2606300860",
+          val: "04 MAR 26",
+          amt: 50000.0,
+          bal: 50000.0,
+        },
+        {
+          post: "19 MAR 26",
+          desc: "Other Transfer Debit",
+          sub: "TUP60786543799",
+          ref: "FT26078626Q9\\B01",
+          val: "19 MAR 26",
+          amt: -5000.0,
+          bal: 45000.0,
+        },
+        {
+          post: "19 MAR 26",
+          desc: "Other Transfer Credit",
+          sub: "QR BCEL-ACLE",
+          ref: "FT260782D4GV\\B01",
+          val: "19 MAR 26",
+          amt: 200000000,
+          bal: 200045000.0,
+        },
+        {
+          post: "19 MAR 26",
+          desc: "Other Transfer Credit",
+          sub: "QR BCEL-ACLE",
+          ref: "FT26078GT079\\B01",
+          val: "19 MAR 26",
+          amt: 36800000,
+          bal: 236845000.0,
+        },
+        {
+          post: "19 MAR 26",
+          desc: "Other Transfer Debit",
+          sub: "TUP60786576272",
+          ref: "FT26078Z1HKD\\B01",
+          val: "19 MAR 26",
+          amt: -200000,
+          bal: 236645000.0,
+        },
+        {
+          post: "19 MAR 26",
+          desc: "Other Transfer Debit",
+          sub: "TUP60786577024",
+          ref: "FT26078RK7Z5\\B01",
+          val: "19 MAR 26",
+          amt: -200000,
+          bal: 236445000.0,
+        },
+        {
+          post: "19 MAR 26",
+          desc: "Other Transfer Debit",
+          sub: "QR60786601622JDB",
+          ref: "FT26078HB9G8\\B01",
+          val: "19 MAR 26",
+          amt: -200040000,
+          bal: 36405000.0,
+        },
+        {
+          post: "19 MAR 26",
+          desc: "Other Transfer Debit",
+          sub: "QR60786602231JDB",
+          ref: "FT26078KK0W8\\B01",
+          val: "19 MAR 26",
+          amt: -36015500,
+          bal: 389500.0,
+        },
+        {
+          post: "23 MAR 26",
+          desc: "Other Transfer Debit",
+          sub: "QR60798448153BCE",
+          ref: "FT26082LLS4P\\B01",
+          val: "20 MAR 26",
+          amt: -301000,
+          bal: 88500.0,
+        },
+        {
+          post: "23 MAR 26",
+          desc: "Other Transfer Debit",
+          sub: "TUP60798446642",
+          ref: "FT260825JQPF\\B01",
+          val: "20 MAR 26",
+          amt: -5000,
+          bal: 83500.0,
+        },
+      ];
+
+      const fmt = (n) =>
+        new Intl.NumberFormat("en-US", {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2,
+        }).format(n);
+
+      function searchStatement() {
+        const accountNo = document.getElementById("accountNo").value.trim();
+        const from =
+          document.getElementById("fromDate").value.trim() || "01/02/26";
+        const to = document.getElementById("toDate").value.trim() || "24/03/26";
+        const currency = document.getElementById("currency").value;
+
+        document.getElementById("pi_name").textContent = MOCK.name;
+        document.getElementById("pi_number").textContent =
+          accountNo || MOCK.number;
+        document.getElementById("pi_currency").textContent = currency;
+        document.getElementById("pi_period").textContent = from + " to " + to;
+
+        const tbody = document.getElementById("stmtBody");
+        tbody.innerHTML = "";
+
+        // Opening balance
+        const ob = document.createElement("tr");
+        ob.className = "ob-row";
+        ob.innerHTML = `<td colspan="5" class="bold">Balance at Period Start</td><td class="r bold">0.00</td>`;
+        tbody.appendChild(ob);
+
+        TXNS.forEach((tx, i) => {
+          const amtCls = tx.amt >= 0 ? "cr" : "dr";
+          const tr = document.createElement("tr");
+          tr.innerHTML = `
+          <td class="c">${tx.post}</td>
+          <td>${tx.desc}${tx.sub ? `<span class="desc-sub">${tx.sub}</span>` : ""}</td>
+          <td class="c ref">${tx.ref}</td>
+          <td class="c">${tx.val}</td>
+          <td class="r ${amtCls}">${fmt(tx.amt)}</td>
+          <td class="r bold">${fmt(tx.bal)}</td>`;
+          tbody.appendChild(tr);
+        });
+
+        // Closing balance
+        const closing = TXNS[TXNS.length - 1].bal;
+        const end = document.createElement("tr");
+        end.className = "end-row";
+        end.innerHTML = `<td colspan="5" class="bold">Balance at Period End</td><td class="r bold">${fmt(closing)}</td>`;
+        tbody.appendChild(end);
+
+        document.getElementById("stmtPreview").style.display = "block";
+        setTimeout(
+          () =>
+            document
+              .getElementById("stmtPreview")
+              .scrollIntoView({ behavior: "smooth" }),
+          80,
+        );
+      }
+
+      function resetFilter() {
+        document.getElementById("accountNo").value = "";
+        document.getElementById("fromDate").value = "01/02/26";
+        document.getElementById("toDate").value = "24/03/26";
+        document.getElementById("currency").value = "LAK";
+        document.getElementById("stmtPreview").style.display = "none";
+      }
+
+      function exportPdf() {
+        document.getElementById("pf_accountNo").value =
+          document.getElementById("accountNo").value;
+        document.getElementById("pf_fromDate").value =
+          document.getElementById("fromDate").value;
+        document.getElementById("pf_toDate").value =
+          document.getElementById("toDate").value;
+        document.getElementById("pf_currency").value =
+          document.getElementById("currency").value;
+        document.getElementById("loadingOverlay").classList.add("show");
+        document.getElementById("pdfForm").submit();
+        setTimeout(
+          () =>
+            document.getElementById("loadingOverlay").classList.remove("show"),
+          4000,
+        );
+      }
+    </script>
+  </body>
+</html>
